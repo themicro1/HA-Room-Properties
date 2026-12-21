@@ -9,6 +9,8 @@
 <a href="https://my.home-assistant.io/redirect/config_flow_start/?domain=ha_room_properties"><img src="https://my.home-assistant.io/badges/config_flow_start.svg" alt="Integration zu Home Assistant hinzufügen"></a>
 </p>
 
+<p align="center"><sub>Der zweite Button funktioniert erst, wenn die Integration über HACS installiert und Home Assistant neu gestartet ist.</sub></p>
+
 <p align="center">
 <img src="https://img.shields.io/badge/HACS-Custom-41BDF5.svg" alt="HACS Custom">
 <img src="https://img.shields.io/badge/Home%20Assistant-2026.10%2B-41BDF5.svg" alt="Home Assistant 2026.10+">

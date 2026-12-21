@@ -9,6 +9,8 @@
 <a href="https://my.home-assistant.io/redirect/config_flow_start/?domain=ha_room_properties"><img src="https://my.home-assistant.io/badges/config_flow_start.svg" alt="Add the integration to Home Assistant"></a>
 </p>
 
+<p align="center"><sub>The second button works only once the integration is installed via HACS and Home Assistant has been restarted.</sub></p>
+
 ## Why
 
 Home Assistant knows areas, but no windows, no kind of heating and no ventilation per room. Every integration that needs them asks for them itself, and the same windows end up in three places.
