@@ -9,7 +9,11 @@ jobs:
   pytest:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # The repository uses SHA-256 objects, which actions/checkout@v4 cannot fetch.
+      - run: |
+          git clone --no-checkout "https://x-access-token:${{ github.token }}@${GITHUB_SERVER_URL#https://}/$GITHUB_REPOSITORY" .
+          git fetch origin "$GITHUB_REF"
+          git checkout FETCH_HEAD
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
@@ -18,5 +22,9 @@ jobs:
   hassfest:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # The repository uses SHA-256 objects, which actions/checkout@v4 cannot fetch.
+      - run: |
+          git clone --no-checkout "https://x-access-token:${{ github.token }}@${GITHUB_SERVER_URL#https://}/$GITHUB_REPOSITORY" .
+          git fetch origin "$GITHUB_REF"
+          git checkout FETCH_HEAD
       - uses: home-assistant/actions/hassfest@master

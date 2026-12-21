@@ -24,7 +24,11 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # The repository uses SHA-256 objects, which actions/checkout@v4 cannot fetch.
+      - run: |
+          git clone --no-checkout "https://x-access-token:${{ github.token }}@${GITHUB_SERVER_URL#https://}/$GITHUB_REPOSITORY" .
+          git fetch origin "$GITHUB_REF"
+          git checkout FETCH_HEAD
       - name: Release anlegen / create release
         env:
           GH_TOKEN: ${{ github.token }}
