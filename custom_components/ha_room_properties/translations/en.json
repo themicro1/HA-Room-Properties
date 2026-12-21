@@ -13,10 +13,10 @@
         }
       },
       "review_same": {
-        "title": "The same element?",
-        "description": "Two sources may know the same element, but nothing links them for sure (no shared sensor or motor).\n\n**{new}**\n{new_details}\n\n**{other}**\n{other_details}\n\nIs it the same? Then both are merged into one element. Otherwise they stay two.",
+        "title": "Possible duplicates",
+        "description": "{count}× two sources may know the same element, but nothing links them for sure (no shared sensor or motor). The brackets show what each source knows.\n\nChosen pairs are merged into one element, the others stay apart. Preselected where the area holds only these two.",
         "data": {
-          "same": "Yes, the same"
+          "same": "The same element"
         }
       },
       "review_choose": {
@@ -192,10 +192,10 @@
         "title": "Read again"
       },
       "review_same": {
-        "title": "The same element?",
-        "description": "Two sources may know the same element, but nothing links them for sure (no shared sensor or motor).\n\n**{new}**\n{new_details}\n\n**{other}**\n{other_details}\n\nIs it the same? Then both are merged into one element. Otherwise they stay two.",
+        "title": "Possible duplicates",
+        "description": "{count}× two sources may know the same element, but nothing links them for sure (no shared sensor or motor). The brackets show what each source knows.\n\nChosen pairs are merged into one element, the others stay apart. Preselected where the area holds only these two.",
         "data": {
-          "same": "Yes, the same"
+          "same": "The same element"
         }
       },
       "review_choose": {
@@ -785,10 +785,10 @@
       "fix_flow": {
         "step": {
           "review_same": {
-            "title": "The same element?",
-            "description": "Two sources may know the same element, but nothing links them for sure (no shared sensor or motor).\n\n**{new}**\n{new_details}\n\n**{other}**\n{other_details}\n\nIs it the same? Then both are merged into one element. Otherwise they stay two.",
+            "title": "Possible duplicates",
+            "description": "{count}× two sources may know the same element, but nothing links them for sure (no shared sensor or motor). The brackets show what each source knows.\n\nChosen pairs are merged into one element, the others stay apart. Preselected where the area holds only these two.",
             "data": {
-              "same": "Yes, the same"
+              "same": "The same element"
             }
           },
           "review_choose": {

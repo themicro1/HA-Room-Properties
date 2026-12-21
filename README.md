@@ -62,7 +62,7 @@ Mindestversion: Home Assistant 2026.10.
 ## Einrichten
 
 1. **Übersicht:** wie viele Elemente gefunden wurden und woher (HA HMIP Thermostate, Entitäten), wie viele unvollständig sind und wie viele doppelt sein könnten. Dazu die Standard-Verglasung und die Eigenschaften in Gebrauch.
-2. **Doppelte klären:** „Ist A dasselbe wie B?“ für Fenster im selben Bereich mit ähnlicher Richtung (±10°), Neigung und Namen.
+2. **Doppelte klären:** alle möglichen Doppelten auf einer Seite, mit dem, was jede Quelle weiß. Gefragt wird nur bei Elementen verschiedener Quellen im selben Bereich mit ähnlicher Richtung (±10°), Neigung und Namen. Vorausgewählt ist ein Paar, wenn es im Bereich nur diese beiden gibt.
 3. **Auswählen:** was übernommen und was ignoriert wird. Nur Vermutetes (z. B. jeder Lüfter als Lüftung) ist nicht vorausgewählt.
 4. **Nur Fehlendes:** je Element nur die fehlenden Pflichtangaben. Leer lassen geht; das Element bleibt und wird als Reparatur gemeldet.
 

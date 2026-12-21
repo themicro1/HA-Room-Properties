@@ -2,7 +2,7 @@
 
 Used when setting up, in "Read again" of the options and by the repair for
 new suggestions. Steps:
-1. review_same: "the same element?" for each possible duplicate,
+1. review_same: which possible duplicates are the same, all on one page,
 2. review_choose: which new elements and changed values to take or ignore,
 3. review_complete: only the missing values of each element taken.
 """
@@ -132,6 +132,39 @@ class Review:
             and self.plan.confidence.get(p.element_id) != GUESS
         ]
 
+    def clear_pairs(self) -> list[str]:
+        """Return the possible duplicates that are taken unless the user says no.
+
+        Clear: in their area each is the only element of its kind from its
+        source, e.g. the one roof window a thermostat room knows by its
+        direction and the one window motor found in the area.
+        """
+        elements = [*self.hub.elements.values(), *self.plan.drafts.values()]
+
+        def alone(element: Element | None, area_ids: set[str]) -> bool:
+            if element is None:
+                return False
+            families = {k.split(":", 1)[0] for k in element.sources}
+            rivals = [
+                e
+                for e in elements
+                if e.id != element.id
+                and e.type == element.type
+                and set(e.area_ids) & area_ids
+                and families & {k.split(":", 1)[0] for k in e.sources}
+            ]
+            return not rivals
+
+        found = []
+        for proposal in self.same:
+            new, other = self.element(proposal.element_id), self.element(proposal.other_id or "")
+            if new is None or other is None:
+                continue
+            areas = set(new.area_ids) | set(other.area_ids)
+            if alone(new, areas) and alone(other, areas):
+                found.append(proposal.key)
+        return found
+
     def answer_same(self, proposal: merge.Proposal, same: bool) -> None:
         """Note the answer to "the same element?"."""
         if not same:
@@ -217,25 +250,38 @@ class ReviewSteps(FlowHandler):
     async def async_step_review_same(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
-        """Ask if two elements are the same."""
+        """Ask on one page which possible duplicates are the same."""
         review = self._review
         assert review is not None
         if user_input is not None:
-            review.answer_same(review.same.pop(0), bool(user_input.get(SAME_ANSWER)))
-        while review.same and review.same[0].element_id in review.merged:
-            review.same.pop(0)
+            chosen = set(user_input.get(SAME_ANSWER) or [])
+            for proposal in review.same:
+                review.answer_same(proposal, proposal.key in chosen)
+            review.same = []
         if not review.same:
             return await self.async_step_review_choose()
-        proposal = review.same[0]
+        options = [
+            sel.SelectOptionDict(
+                value=p.key,
+                label=(
+                    f"{review.title(p.element_id)} [{review.details(p.element_id)}] = "
+                    f"{review.title(p.other_id or '')} [{review.details(p.other_id or '')}]"
+                ),
+            )
+            for p in review.same
+        ]
         return self.async_show_form(
             step_id="review_same",
-            data_schema=vol.Schema({vol.Required(SAME_ANSWER, default=True): sel.BooleanSelector()}),
-            description_placeholders={
-                "new": review.title(proposal.element_id),
-                "new_details": review.details(proposal.element_id),
-                "other": review.title(proposal.other_id or ""),
-                "other_details": review.details(proposal.other_id or ""),
-            },
+            data_schema=vol.Schema(
+                {
+                    vol.Optional(SAME_ANSWER, default=review.clear_pairs()): sel.SelectSelector(
+                        sel.SelectSelectorConfig(
+                            options=options, multiple=True, mode=sel.SelectSelectorMode.LIST
+                        )
+                    )
+                }
+            ),
+            description_placeholders={"count": str(len(options))},
         )
 
     async def async_step_review_choose(

@@ -13,10 +13,10 @@
         }
       },
       "review_same": {
-        "title": "Dasselbe Element?",
-        "description": "Zwei Quellen kennen vielleicht dasselbe Element, aber nichts verbindet sie sicher (kein gemeinsamer Sensor oder Antrieb).\n\n**{new}**\n{new_details}\n\n**{other}**\n{other_details}\n\nIst es dasselbe? Dann werden beide zu einem Element zusammengeführt. Sonst bleiben es zwei.",
+        "title": "Mögliche Doppelte",
+        "description": "{count}× kennen zwei Quellen vielleicht dasselbe Element, aber nichts verbindet sie sicher (kein gemeinsamer Sensor oder Antrieb). In eckigen Klammern steht, was jede Quelle weiß.\n\nGewählte Paare werden zu einem Element zusammengeführt, die anderen bleiben getrennt. Vorausgewählt ist, wo es im Bereich nur diese beiden gibt.",
         "data": {
-          "same": "Ja, dasselbe"
+          "same": "Dasselbe Element"
         }
       },
       "review_choose": {
@@ -192,10 +192,10 @@
         "title": "Neu einlesen"
       },
       "review_same": {
-        "title": "Dasselbe Element?",
-        "description": "Zwei Quellen kennen vielleicht dasselbe Element, aber nichts verbindet sie sicher (kein gemeinsamer Sensor oder Antrieb).\n\n**{new}**\n{new_details}\n\n**{other}**\n{other_details}\n\nIst es dasselbe? Dann werden beide zu einem Element zusammengeführt. Sonst bleiben es zwei.",
+        "title": "Mögliche Doppelte",
+        "description": "{count}× kennen zwei Quellen vielleicht dasselbe Element, aber nichts verbindet sie sicher (kein gemeinsamer Sensor oder Antrieb). In eckigen Klammern steht, was jede Quelle weiß.\n\nGewählte Paare werden zu einem Element zusammengeführt, die anderen bleiben getrennt. Vorausgewählt ist, wo es im Bereich nur diese beiden gibt.",
         "data": {
-          "same": "Ja, dasselbe"
+          "same": "Dasselbe Element"
         }
       },
       "review_choose": {
@@ -785,10 +785,10 @@
       "fix_flow": {
         "step": {
           "review_same": {
-            "title": "Dasselbe Element?",
-            "description": "Zwei Quellen kennen vielleicht dasselbe Element, aber nichts verbindet sie sicher (kein gemeinsamer Sensor oder Antrieb).\n\n**{new}**\n{new_details}\n\n**{other}**\n{other_details}\n\nIst es dasselbe? Dann werden beide zu einem Element zusammengeführt. Sonst bleiben es zwei.",
+            "title": "Mögliche Doppelte",
+            "description": "{count}× kennen zwei Quellen vielleicht dasselbe Element, aber nichts verbindet sie sicher (kein gemeinsamer Sensor oder Antrieb). In eckigen Klammern steht, was jede Quelle weiß.\n\nGewählte Paare werden zu einem Element zusammengeführt, die anderen bleiben getrennt. Vorausgewählt ist, wo es im Bereich nur diese beiden gibt.",
             "data": {
-              "same": "Ja, dasselbe"
+              "same": "Dasselbe Element"
             }
           },
           "review_choose": {

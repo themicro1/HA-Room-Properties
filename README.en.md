@@ -56,7 +56,7 @@ Minimum version: Home Assistant 2026.10.
 ## Setup
 
 1. **Overview:** how many elements were found and where (HA HMIP Thermostate, entities), how many are incomplete and how many may be duplicates. Also the default glazing and the properties in use.
-2. **Duplicates:** "Is A the same as B?" for windows in the same area with a similar direction (±10°), tilt and name.
+2. **Duplicates:** all possible duplicates on one page, with what each source knows. Only elements of different sources in the same area with a similar direction (±10°), tilt and name are asked about. A pair is preselected when the area holds only these two.
 3. **Choose:** what to take and what to ignore. Mere guesses (e.g. every fan as ventilation) are not preselected.
 4. **Only what is missing:** per element only the missing required values. You may leave them empty; the element stays and is reported as a repair.
 

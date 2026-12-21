@@ -181,14 +181,17 @@ async def test_setup_of_one_source_and_other_source(hass: HomeAssistant, areas) 
     )
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"glazing": "triple", "enabled_types": ["window"]})
-    # Only the roof window is asked about, with what each source knows.
+    # Only the roof window is asked about, with what each source knows,
+    # and taken unless the user says no: each is alone in its area.
     assert result["step_id"] == "review_same"
-    placeholders = result["description_placeholders"]
-    assert {placeholders["new_details"], placeholders["other_details"]} == {
-        "Home Assistant: cover.buero_dachfenster",
-        "HA HMIP Thermostate: 1°/26°",
-    }
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"same": True})
+    assert result["description_placeholders"]["count"] == "1"
+    field = result["data_schema"].schema["same"]
+    [option] = field.config["options"]
+    assert "[Home Assistant: cover.buero_dachfenster]" in option["label"]
+    assert "[HA HMIP Thermostate: 1°/26°]" in option["label"]
+    default = next(k for k in result["data_schema"].schema if str(k) == "same").default()
+    assert default == [option["value"]]
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"same": default})
     assert result["step_id"] == "review_choose"
     taken = [o["value"] for o in result["data_schema"].schema["accept"].config["options"]]
     assert len(taken) == 4
@@ -205,3 +208,21 @@ async def test_setup_of_one_source_and_other_source(hass: HomeAssistant, areas) 
     roof = api.get_windows(hass, area_id=areas["Büro"])
     assert len(roof) == 1
     assert (roof[0].azimuth, roof[0].tilt, roof[0].actuators) == (1, 26, ("cover.buero_dachfenster",))
+
+
+async def test_unclear_duplicate_is_not_preselected(hass: HomeAssistant, areas) -> None:
+    # Two windows known by direction, one contact without: which one is it?
+    add_entity(hass, "binary_sensor.wohnen_fenster", areas["Wohnen"], name="Fenster", device_class="window")
+    hmip_entry(
+        hass,
+        [{"title": "Wohnen", "data": {"climate": "climate.wohnen", "area": areas["Wohnen"], "heating_type": "underfloor",
+          "window_list": [{"azimuth": 91, "tilt": 90}, {"azimuth": 181, "tilt": 90}]}}],
+    )
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"glazing": "triple", "enabled_types": ["window"]})
+    assert result["step_id"] == "review_same"
+    default = next(k for k in result["data_schema"].schema if str(k) == "same").default()
+    assert default == []
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"same": []})
+    assert result["step_id"] == "review_choose"
+    assert len(result["data_schema"].schema["accept"].config["options"]) == 3
