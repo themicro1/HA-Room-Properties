@@ -1,0 +1,1071 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up room properties",
+        "description": "Found: **{found}** elements ({origins}).\nBy kind: {types}.\nWith missing values: {incomplete}, possible duplicates: {duplicates}, only guessed: {guesses}.\n\nNext, duplicates are cleared up, then you choose what to take, and only what is missing is asked.",
+        "data": {
+          "glazing": "Default glazing",
+          "enabled_types": "Properties in use"
+        },
+        "data_description": {
+          "enabled_types": "Can be changed later in the options, also own properties."
+        }
+      },
+      "review_same": {
+        "title": "The same element?",
+        "description": "Is **{new}** the same as **{other}**?",
+        "data": {
+          "same": "Yes, the same"
+        }
+      },
+      "review_choose": {
+        "title": "Suggestions",
+        "description": "{count} suggestions. \"+\" is new, \"≠\" is a different value, \"?\" is only a guess. Suggestions not chosen come back next time, ignored ones do not.",
+        "data": {
+          "accept": "Take",
+          "ignore": "Ignore"
+        }
+      },
+      "review_complete": {
+        "title": "Missing values",
+        "description": "**{element}**: missing {missing}. You may leave it empty; the element is then reported as a repair. {left} more to go.",
+        "data": {
+          "name": "Name",
+          "area": "Area",
+          "areas": "Areas",
+          "floors": "Floors",
+          "parent": "Belongs to",
+          "notes": "Notes",
+          "kind": "Kind",
+          "azimuth": "Direction (0 = north, clockwise)",
+          "tilt": "Tilt from the horizontal (90 = vertical)",
+          "opening": "Opening",
+          "glazing": "Glazing",
+          "u_value": "U value",
+          "g_value": "g value",
+          "width_m": "Width",
+          "height_m": "Height",
+          "sill_height_m": "Sill height",
+          "frame_ratio": "Frame share (0–1)",
+          "sun": "Sun reaches the window",
+          "contacts_open": "Sensors \"open\" (general)",
+          "contacts_sash_open": "Sensors \"sash open\"",
+          "contacts_sash_tilted": "Sensors \"sash tilted\"",
+          "contacts_combined": "Combined sensors (open/tilted/closed)",
+          "actuators": "Window openers",
+          "mounting": "Mounting",
+          "cover_entity": "Entity of the shading",
+          "window_ids": "Windows behind it",
+          "shading_factor": "Shading factor Fc (0–1)",
+          "emitter": "Emitter",
+          "generator": "Generator",
+          "function": "Function",
+          "climate_entity": "Thermostat or controller",
+          "mode_entity": "Entity for the mode",
+          "response": "Response",
+          "power_kw": "Rated power",
+          "system": "System",
+          "air_role": "Role of the air in the room",
+          "phase": "Phase in the pair",
+          "fan_entity": "Entity of the fan",
+          "heat_recovery": "Heat recovery",
+          "heat_recovery_efficiency": "Heat recovery efficiency",
+          "moisture_recovery": "Moisture recovery",
+          "airflow_m3h": "Airflow (rated)",
+          "airflow_max_m3h": "Airflow maximum",
+          "usage": "Usage",
+          "floor_area_m2": "Floor area",
+          "ceiling_height_m": "Ceiling height",
+          "conditioned": "Conditioning",
+          "contacts": "Door contacts",
+          "device": "Device",
+          "entity": "Entity",
+          "capacity_l_day": "Dehumidifying capacity"
+        },
+        "data_description": {
+          "window_ids": "One shading can cover several windows.",
+          "parent": "E.g. the outdoor unit of an air conditioner or the central ventilation unit.",
+          "climate_entity": "Only needed if a room has several heatings; otherwise the room thermostat is used.",
+          "contacts_combined": "One sensor reporting open, tilted and closed, e.g. a window handle.",
+          "phase": "Fans of the same phase run together, the other phase runs opposite.",
+          "floors": "All areas of these floors, also ones added later."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Room properties",
+        "menu_options": {
+          "rescan": "Read again",
+          "settings": "Settings",
+          "types": "Properties",
+          "ignored": "Ignore list"
+        }
+      },
+      "settings": {
+        "title": "Settings",
+        "data": {
+          "glazing": "Default glazing",
+          "name_words": "Own words removed from device names (comma)",
+          "sources": "Sources",
+          "attribute_azimuth": "Attribute for direction (0 = north, clockwise)",
+          "attribute_tilt": "Attribute for tilt from the horizontal (90 = vertical)",
+          "attribute_glazing": "Attribute for glazing",
+          "attribute_width_m": "Attribute for width",
+          "attribute_height_m": "Attribute for height"
+        },
+        "data_description": {
+          "attribute_azimuth": "Name of the attribute at contacts and blinds (customize), empty = do not read."
+        }
+      },
+      "types": {
+        "title": "Properties",
+        "menu_options": {
+          "types_enable": "Switch on and off",
+          "type_add": "Define own property",
+          "type_edit": "Change own property",
+          "type_remove": "Remove own property"
+        }
+      },
+      "types_enable": {
+        "title": "Properties in use",
+        "description": "Properties switched off keep their data but are no longer shown, read or passed on.",
+        "data": {
+          "enabled_types": "Properties"
+        }
+      },
+      "type_add": {
+        "title": "Own property",
+        "data": {
+          "name": "Name",
+          "cardinality": "How often per area",
+          "scopes": "Possible scopes",
+          "icon": "Icon",
+          "add_field": "Add a field next"
+        }
+      },
+      "type_edit": {
+        "title": "Change own property",
+        "data": {
+          "type": "Property",
+          "name": "Name",
+          "cardinality": "How often per area",
+          "scopes": "Possible scopes",
+          "icon": "Icon",
+          "remove_fields": "Remove fields",
+          "add_field": "Add a field next"
+        }
+      },
+      "type_field": {
+        "title": "Field of {type}",
+        "data": {
+          "label": "Label",
+          "kind": "Kind",
+          "required": "Required",
+          "unit": "Unit",
+          "options": "Choices (comma)",
+          "domains": "Domains of the entities (comma, e.g. sensor)",
+          "add_field": "Another field next"
+        }
+      },
+      "type_remove": {
+        "title": "Remove own property",
+        "description": "Stored elements are kept but no longer shown.",
+        "data": {
+          "type": "Property"
+        }
+      },
+      "ignored": {
+        "title": "Ignore list",
+        "description": "Chosen entries are suggested again on the next read.",
+        "data": {
+          "allow": "Allow again"
+        }
+      },
+      "rescan": {
+        "title": "Read again"
+      },
+      "review_same": {
+        "title": "The same element?",
+        "description": "Is **{new}** the same as **{other}**?",
+        "data": {
+          "same": "Yes, the same"
+        }
+      },
+      "review_choose": {
+        "title": "Suggestions",
+        "description": "{count} suggestions. \"+\" is new, \"≠\" is a different value, \"?\" is only a guess. Suggestions not chosen come back next time, ignored ones do not.",
+        "data": {
+          "accept": "Take",
+          "ignore": "Ignore"
+        }
+      },
+      "review_complete": {
+        "title": "Missing values",
+        "description": "**{element}**: missing {missing}. You may leave it empty; the element is then reported as a repair. {left} more to go.",
+        "data": {
+          "name": "Name",
+          "area": "Area",
+          "areas": "Areas",
+          "floors": "Floors",
+          "parent": "Belongs to",
+          "notes": "Notes",
+          "kind": "Kind",
+          "azimuth": "Direction (0 = north, clockwise)",
+          "tilt": "Tilt from the horizontal (90 = vertical)",
+          "opening": "Opening",
+          "glazing": "Glazing",
+          "u_value": "U value",
+          "g_value": "g value",
+          "width_m": "Width",
+          "height_m": "Height",
+          "sill_height_m": "Sill height",
+          "frame_ratio": "Frame share (0–1)",
+          "sun": "Sun reaches the window",
+          "contacts_open": "Sensors \"open\" (general)",
+          "contacts_sash_open": "Sensors \"sash open\"",
+          "contacts_sash_tilted": "Sensors \"sash tilted\"",
+          "contacts_combined": "Combined sensors (open/tilted/closed)",
+          "actuators": "Window openers",
+          "mounting": "Mounting",
+          "cover_entity": "Entity of the shading",
+          "window_ids": "Windows behind it",
+          "shading_factor": "Shading factor Fc (0–1)",
+          "emitter": "Emitter",
+          "generator": "Generator",
+          "function": "Function",
+          "climate_entity": "Thermostat or controller",
+          "mode_entity": "Entity for the mode",
+          "response": "Response",
+          "power_kw": "Rated power",
+          "system": "System",
+          "air_role": "Role of the air in the room",
+          "phase": "Phase in the pair",
+          "fan_entity": "Entity of the fan",
+          "heat_recovery": "Heat recovery",
+          "heat_recovery_efficiency": "Heat recovery efficiency",
+          "moisture_recovery": "Moisture recovery",
+          "airflow_m3h": "Airflow (rated)",
+          "airflow_max_m3h": "Airflow maximum",
+          "usage": "Usage",
+          "floor_area_m2": "Floor area",
+          "ceiling_height_m": "Ceiling height",
+          "conditioned": "Conditioning",
+          "contacts": "Door contacts",
+          "device": "Device",
+          "entity": "Entity",
+          "capacity_l_day": "Dehumidifying capacity"
+        },
+        "data_description": {
+          "window_ids": "One shading can cover several windows.",
+          "parent": "E.g. the outdoor unit of an air conditioner or the central ventilation unit.",
+          "climate_entity": "Only needed if a room has several heatings; otherwise the room thermostat is used.",
+          "contacts_combined": "One sensor reporting open, tilted and closed, e.g. a window handle.",
+          "phase": "Fans of the same phase run together, the other phase runs opposite.",
+          "floors": "All areas of these floors, also ones added later."
+        }
+      }
+    },
+    "abort": {
+      "not_loaded": "The integration is not loaded.",
+      "nothing_ignored": "The ignore list is empty."
+    },
+    "error": {
+      "field_exists": "This field exists already.",
+      "options_needed": "Please give the choices."
+    }
+  },
+  "config_subentries": {
+    "window": {
+      "initiate_flow": {
+        "user": "Add window"
+      },
+      "entry_type": "Window",
+      "step": {
+        "user": {
+          "title": "Kind of property",
+          "data": {
+            "type": "Property"
+          }
+        },
+        "scope": {
+          "title": "Window",
+          "description": "For one room, several rooms or the whole house?",
+          "data": {
+            "scope": "Scope"
+          }
+        },
+        "element": {
+          "title": "Window",
+          "data": {
+            "name": "Name",
+            "area": "Area",
+            "areas": "Areas",
+            "floors": "Floors",
+            "parent": "Belongs to",
+            "notes": "Notes",
+            "kind": "Kind",
+            "azimuth": "Direction (0 = north, clockwise)",
+            "tilt": "Tilt from the horizontal (90 = vertical)",
+            "opening": "Opening",
+            "glazing": "Glazing",
+            "u_value": "U value",
+            "g_value": "g value",
+            "width_m": "Width",
+            "height_m": "Height",
+            "sill_height_m": "Sill height",
+            "frame_ratio": "Frame share (0–1)",
+            "sun": "Sun reaches the window",
+            "contacts_open": "Sensors \"open\" (general)",
+            "contacts_sash_open": "Sensors \"sash open\"",
+            "contacts_sash_tilted": "Sensors \"sash tilted\"",
+            "contacts_combined": "Combined sensors (open/tilted/closed)",
+            "actuators": "Window openers"
+          },
+          "data_description": {
+            "parent": "E.g. the outdoor unit of an air conditioner or the central ventilation unit.",
+            "contacts_combined": "One sensor reporting open, tilted and closed, e.g. a window handle.",
+            "floors": "All areas of these floors, also ones added later."
+          }
+        }
+      },
+      "abort": {
+        "not_loaded": "The integration is not loaded.",
+        "reconfigure_successful": "Saved.",
+        "unknown_type": "This property is switched off or removed."
+      },
+      "error": {
+        "areas_needed": "Please choose enough areas or floors (a room connection needs two areas).",
+        "already_defined": "This area has this property already.",
+        "fields_missing": "Please fill in the fields shown in addition."
+      }
+    },
+    "shading": {
+      "initiate_flow": {
+        "user": "Add shading"
+      },
+      "entry_type": "Shading",
+      "step": {
+        "user": {
+          "title": "Kind of property",
+          "data": {
+            "type": "Property"
+          }
+        },
+        "scope": {
+          "title": "Shading",
+          "description": "For one room, several rooms or the whole house?",
+          "data": {
+            "scope": "Scope"
+          }
+        },
+        "element": {
+          "title": "Shading",
+          "data": {
+            "name": "Name",
+            "area": "Area",
+            "areas": "Areas",
+            "floors": "Floors",
+            "parent": "Belongs to",
+            "notes": "Notes",
+            "kind": "Kind",
+            "mounting": "Mounting",
+            "cover_entity": "Entity of the shading",
+            "window_ids": "Windows behind it",
+            "shading_factor": "Shading factor Fc (0–1)"
+          },
+          "data_description": {
+            "window_ids": "One shading can cover several windows.",
+            "parent": "E.g. the outdoor unit of an air conditioner or the central ventilation unit.",
+            "floors": "All areas of these floors, also ones added later."
+          }
+        }
+      },
+      "abort": {
+        "not_loaded": "The integration is not loaded.",
+        "reconfigure_successful": "Saved.",
+        "unknown_type": "This property is switched off or removed."
+      },
+      "error": {
+        "areas_needed": "Please choose enough areas or floors (a room connection needs two areas).",
+        "already_defined": "This area has this property already.",
+        "fields_missing": "Please fill in the fields shown in addition."
+      }
+    },
+    "climate": {
+      "initiate_flow": {
+        "user": "Add heating/cooling"
+      },
+      "entry_type": "Heating/cooling",
+      "step": {
+        "user": {
+          "title": "Kind of property",
+          "data": {
+            "type": "Property"
+          }
+        },
+        "scope": {
+          "title": "Heating/cooling",
+          "description": "For one room, several rooms or the whole house?",
+          "data": {
+            "scope": "Scope"
+          }
+        },
+        "element": {
+          "title": "Heating/cooling",
+          "data": {
+            "name": "Name",
+            "area": "Area",
+            "areas": "Areas",
+            "floors": "Floors",
+            "parent": "Belongs to",
+            "notes": "Notes",
+            "emitter": "Emitter",
+            "generator": "Generator",
+            "function": "Function",
+            "climate_entity": "Thermostat or controller",
+            "mode_entity": "Entity for the mode",
+            "response": "Response",
+            "power_kw": "Rated power"
+          },
+          "data_description": {
+            "parent": "E.g. the outdoor unit of an air conditioner or the central ventilation unit.",
+            "climate_entity": "Only needed if a room has several heatings; otherwise the room thermostat is used.",
+            "floors": "All areas of these floors, also ones added later."
+          }
+        }
+      },
+      "abort": {
+        "not_loaded": "The integration is not loaded.",
+        "reconfigure_successful": "Saved.",
+        "unknown_type": "This property is switched off or removed."
+      },
+      "error": {
+        "areas_needed": "Please choose enough areas or floors (a room connection needs two areas).",
+        "already_defined": "This area has this property already.",
+        "fields_missing": "Please fill in the fields shown in addition."
+      }
+    },
+    "ventilation": {
+      "initiate_flow": {
+        "user": "Add ventilation"
+      },
+      "entry_type": "Ventilation",
+      "step": {
+        "user": {
+          "title": "Kind of property",
+          "data": {
+            "type": "Property"
+          }
+        },
+        "scope": {
+          "title": "Ventilation",
+          "description": "For one room, several rooms or the whole house?",
+          "data": {
+            "scope": "Scope"
+          }
+        },
+        "element": {
+          "title": "Ventilation",
+          "data": {
+            "name": "Name",
+            "area": "Area",
+            "areas": "Areas",
+            "floors": "Floors",
+            "parent": "Belongs to",
+            "notes": "Notes",
+            "system": "System",
+            "air_role": "Role of the air in the room",
+            "phase": "Phase in the pair",
+            "fan_entity": "Entity of the fan",
+            "mode_entity": "Entity for the mode",
+            "heat_recovery": "Heat recovery",
+            "heat_recovery_efficiency": "Heat recovery efficiency",
+            "moisture_recovery": "Moisture recovery",
+            "airflow_m3h": "Airflow (rated)",
+            "airflow_max_m3h": "Airflow maximum"
+          },
+          "data_description": {
+            "parent": "E.g. the outdoor unit of an air conditioner or the central ventilation unit.",
+            "phase": "Fans of the same phase run together, the other phase runs opposite.",
+            "floors": "All areas of these floors, also ones added later."
+          }
+        }
+      },
+      "abort": {
+        "not_loaded": "The integration is not loaded.",
+        "reconfigure_successful": "Saved.",
+        "unknown_type": "This property is switched off or removed."
+      },
+      "error": {
+        "areas_needed": "Please choose enough areas or floors (a room connection needs two areas).",
+        "already_defined": "This area has this property already.",
+        "fields_missing": "Please fill in the fields shown in addition."
+      }
+    },
+    "room": {
+      "initiate_flow": {
+        "user": "Add room data"
+      },
+      "entry_type": "Room data",
+      "step": {
+        "user": {
+          "title": "Kind of property",
+          "data": {
+            "type": "Property"
+          }
+        },
+        "scope": {
+          "title": "Room data",
+          "description": "For one room, several rooms or the whole house?",
+          "data": {
+            "scope": "Scope"
+          }
+        },
+        "element": {
+          "title": "Room data",
+          "data": {
+            "name": "Name",
+            "area": "Area",
+            "areas": "Areas",
+            "floors": "Floors",
+            "parent": "Belongs to",
+            "notes": "Notes",
+            "usage": "Usage",
+            "floor_area_m2": "Floor area",
+            "ceiling_height_m": "Ceiling height",
+            "conditioned": "Conditioning"
+          },
+          "data_description": {
+            "parent": "E.g. the outdoor unit of an air conditioner or the central ventilation unit.",
+            "floors": "All areas of these floors, also ones added later."
+          }
+        }
+      },
+      "abort": {
+        "not_loaded": "The integration is not loaded.",
+        "reconfigure_successful": "Saved.",
+        "unknown_type": "This property is switched off or removed."
+      },
+      "error": {
+        "areas_needed": "Please choose enough areas or floors (a room connection needs two areas).",
+        "already_defined": "This area has this property already.",
+        "fields_missing": "Please fill in the fields shown in addition."
+      }
+    },
+    "connection": {
+      "initiate_flow": {
+        "user": "Add room connection"
+      },
+      "entry_type": "Room connection",
+      "step": {
+        "user": {
+          "title": "Kind of property",
+          "data": {
+            "type": "Property"
+          }
+        },
+        "scope": {
+          "title": "Room connection",
+          "description": "For one room, several rooms or the whole house?",
+          "data": {
+            "scope": "Scope"
+          }
+        },
+        "element": {
+          "title": "Room connection",
+          "data": {
+            "name": "Name",
+            "area": "Area",
+            "areas": "Areas",
+            "floors": "Floors",
+            "parent": "Belongs to",
+            "notes": "Notes",
+            "kind": "Kind",
+            "contacts": "Door contacts"
+          },
+          "data_description": {
+            "parent": "E.g. the outdoor unit of an air conditioner or the central ventilation unit.",
+            "floors": "All areas of these floors, also ones added later."
+          }
+        }
+      },
+      "abort": {
+        "not_loaded": "The integration is not loaded.",
+        "reconfigure_successful": "Saved.",
+        "unknown_type": "This property is switched off or removed."
+      },
+      "error": {
+        "areas_needed": "Please choose enough areas or floors (a room connection needs two areas).",
+        "already_defined": "This area has this property already.",
+        "fields_missing": "Please fill in the fields shown in addition."
+      }
+    },
+    "air_treatment": {
+      "initiate_flow": {
+        "user": "Add air treatment"
+      },
+      "entry_type": "Air treatment",
+      "step": {
+        "user": {
+          "title": "Kind of property",
+          "data": {
+            "type": "Property"
+          }
+        },
+        "scope": {
+          "title": "Air treatment",
+          "description": "For one room, several rooms or the whole house?",
+          "data": {
+            "scope": "Scope"
+          }
+        },
+        "element": {
+          "title": "Air treatment",
+          "data": {
+            "name": "Name",
+            "area": "Area",
+            "areas": "Areas",
+            "floors": "Floors",
+            "parent": "Belongs to",
+            "notes": "Notes",
+            "device": "Device",
+            "entity": "Entity",
+            "capacity_l_day": "Dehumidifying capacity",
+            "airflow_m3h": "Airflow (rated)"
+          },
+          "data_description": {
+            "parent": "E.g. the outdoor unit of an air conditioner or the central ventilation unit.",
+            "floors": "All areas of these floors, also ones added later."
+          }
+        }
+      },
+      "abort": {
+        "not_loaded": "The integration is not loaded.",
+        "reconfigure_successful": "Saved.",
+        "unknown_type": "This property is switched off or removed."
+      },
+      "error": {
+        "areas_needed": "Please choose enough areas or floors (a room connection needs two areas).",
+        "already_defined": "This area has this property already.",
+        "fields_missing": "Please fill in the fields shown in addition."
+      }
+    },
+    "custom": {
+      "initiate_flow": {
+        "user": "Add own property"
+      },
+      "entry_type": "Own property",
+      "step": {
+        "user": {
+          "title": "Kind of property",
+          "data": {
+            "type": "Property"
+          }
+        },
+        "scope": {
+          "title": "Own property",
+          "description": "For one room, several rooms or the whole house?",
+          "data": {
+            "scope": "Scope"
+          }
+        },
+        "element": {
+          "title": "Own property",
+          "data": {
+            "name": "Name",
+            "area": "Area",
+            "areas": "Areas",
+            "floors": "Floors",
+            "parent": "Belongs to",
+            "notes": "Notes"
+          },
+          "data_description": {
+            "parent": "E.g. the outdoor unit of an air conditioner or the central ventilation unit.",
+            "floors": "All areas of these floors, also ones added later."
+          }
+        }
+      },
+      "abort": {
+        "not_loaded": "The integration is not loaded.",
+        "reconfigure_successful": "Saved.",
+        "unknown_type": "This property is switched off or removed."
+      },
+      "error": {
+        "areas_needed": "Please choose enough areas or floors (a room connection needs two areas).",
+        "already_defined": "This area has this property already.",
+        "fields_missing": "Please fill in the fields shown in addition."
+      }
+    }
+  },
+  "issues": {
+    "incomplete": {
+      "title": "Values missing: {element}",
+      "fix_flow": {
+        "step": {
+          "complete": {
+            "title": "Missing values",
+            "description": "**{element}**: missing {missing}.",
+            "data": {
+              "name": "Name",
+              "area": "Area",
+              "areas": "Areas",
+              "floors": "Floors",
+              "parent": "Belongs to",
+              "notes": "Notes",
+              "kind": "Kind",
+              "azimuth": "Direction (0 = north, clockwise)",
+              "tilt": "Tilt from the horizontal (90 = vertical)",
+              "opening": "Opening",
+              "glazing": "Glazing",
+              "u_value": "U value",
+              "g_value": "g value",
+              "width_m": "Width",
+              "height_m": "Height",
+              "sill_height_m": "Sill height",
+              "frame_ratio": "Frame share (0–1)",
+              "sun": "Sun reaches the window",
+              "contacts_open": "Sensors \"open\" (general)",
+              "contacts_sash_open": "Sensors \"sash open\"",
+              "contacts_sash_tilted": "Sensors \"sash tilted\"",
+              "contacts_combined": "Combined sensors (open/tilted/closed)",
+              "actuators": "Window openers",
+              "mounting": "Mounting",
+              "cover_entity": "Entity of the shading",
+              "window_ids": "Windows behind it",
+              "shading_factor": "Shading factor Fc (0–1)",
+              "emitter": "Emitter",
+              "generator": "Generator",
+              "function": "Function",
+              "climate_entity": "Thermostat or controller",
+              "mode_entity": "Entity for the mode",
+              "response": "Response",
+              "power_kw": "Rated power",
+              "system": "System",
+              "air_role": "Role of the air in the room",
+              "phase": "Phase in the pair",
+              "fan_entity": "Entity of the fan",
+              "heat_recovery": "Heat recovery",
+              "heat_recovery_efficiency": "Heat recovery efficiency",
+              "moisture_recovery": "Moisture recovery",
+              "airflow_m3h": "Airflow (rated)",
+              "airflow_max_m3h": "Airflow maximum",
+              "usage": "Usage",
+              "floor_area_m2": "Floor area",
+              "ceiling_height_m": "Ceiling height",
+              "conditioned": "Conditioning",
+              "contacts": "Door contacts",
+              "device": "Device",
+              "entity": "Entity",
+              "capacity_l_day": "Dehumidifying capacity"
+            },
+            "data_description": {
+              "window_ids": "One shading can cover several windows.",
+              "parent": "E.g. the outdoor unit of an air conditioner or the central ventilation unit.",
+              "climate_entity": "Only needed if a room has several heatings; otherwise the room thermostat is used.",
+              "contacts_combined": "One sensor reporting open, tilted and closed, e.g. a window handle.",
+              "phase": "Fans of the same phase run together, the other phase runs opposite.",
+              "floors": "All areas of these floors, also ones added later."
+            }
+          }
+        },
+        "abort": {
+          "gone": "The element no longer exists."
+        }
+      }
+    },
+    "suggestions": {
+      "title": "{count} new suggestions for room properties",
+      "fix_flow": {
+        "step": {
+          "review_same": {
+            "title": "The same element?",
+            "description": "Is **{new}** the same as **{other}**?",
+            "data": {
+              "same": "Yes, the same"
+            }
+          },
+          "review_choose": {
+            "title": "Suggestions",
+            "description": "{count} suggestions. \"+\" is new, \"≠\" is a different value, \"?\" is only a guess. Suggestions not chosen come back next time, ignored ones do not.",
+            "data": {
+              "accept": "Take",
+              "ignore": "Ignore"
+            }
+          },
+          "review_complete": {
+            "title": "Missing values",
+            "description": "**{element}**: missing {missing}. You may leave it empty; the element is then reported as a repair. {left} more to go.",
+            "data": {
+              "name": "Name",
+              "area": "Area",
+              "areas": "Areas",
+              "floors": "Floors",
+              "parent": "Belongs to",
+              "notes": "Notes",
+              "kind": "Kind",
+              "azimuth": "Direction (0 = north, clockwise)",
+              "tilt": "Tilt from the horizontal (90 = vertical)",
+              "opening": "Opening",
+              "glazing": "Glazing",
+              "u_value": "U value",
+              "g_value": "g value",
+              "width_m": "Width",
+              "height_m": "Height",
+              "sill_height_m": "Sill height",
+              "frame_ratio": "Frame share (0–1)",
+              "sun": "Sun reaches the window",
+              "contacts_open": "Sensors \"open\" (general)",
+              "contacts_sash_open": "Sensors \"sash open\"",
+              "contacts_sash_tilted": "Sensors \"sash tilted\"",
+              "contacts_combined": "Combined sensors (open/tilted/closed)",
+              "actuators": "Window openers",
+              "mounting": "Mounting",
+              "cover_entity": "Entity of the shading",
+              "window_ids": "Windows behind it",
+              "shading_factor": "Shading factor Fc (0–1)",
+              "emitter": "Emitter",
+              "generator": "Generator",
+              "function": "Function",
+              "climate_entity": "Thermostat or controller",
+              "mode_entity": "Entity for the mode",
+              "response": "Response",
+              "power_kw": "Rated power",
+              "system": "System",
+              "air_role": "Role of the air in the room",
+              "phase": "Phase in the pair",
+              "fan_entity": "Entity of the fan",
+              "heat_recovery": "Heat recovery",
+              "heat_recovery_efficiency": "Heat recovery efficiency",
+              "moisture_recovery": "Moisture recovery",
+              "airflow_m3h": "Airflow (rated)",
+              "airflow_max_m3h": "Airflow maximum",
+              "usage": "Usage",
+              "floor_area_m2": "Floor area",
+              "ceiling_height_m": "Ceiling height",
+              "conditioned": "Conditioning",
+              "contacts": "Door contacts",
+              "device": "Device",
+              "entity": "Entity",
+              "capacity_l_day": "Dehumidifying capacity"
+            },
+            "data_description": {
+              "window_ids": "One shading can cover several windows.",
+              "parent": "E.g. the outdoor unit of an air conditioner or the central ventilation unit.",
+              "climate_entity": "Only needed if a room has several heatings; otherwise the room thermostat is used.",
+              "contacts_combined": "One sensor reporting open, tilted and closed, e.g. a window handle.",
+              "phase": "Fans of the same phase run together, the other phase runs opposite.",
+              "floors": "All areas of these floors, also ones added later."
+            }
+          }
+        },
+        "abort": {
+          "gone": "The integration is not loaded."
+        }
+      }
+    }
+  },
+  "selector": {
+    "window_kind": {
+      "options": {
+        "window": "Window",
+        "door": "Window or balcony door",
+        "roof_window": "Roof window"
+      }
+    },
+    "window_opening": {
+      "options": {
+        "turn": "Turn",
+        "tilt": "Tilt",
+        "turn_tilt": "Turn and tilt",
+        "sliding": "Sliding",
+        "fixed": "Fixed",
+        "other": "Other"
+      }
+    },
+    "window_glazing": {
+      "options": {
+        "single": "Single glazing",
+        "box_window": "Box window",
+        "old_double": "Old double glazing",
+        "double": "Double low-e",
+        "triple": "Triple low-e",
+        "solar_double": "Double solar control",
+        "solar_triple": "Triple solar control",
+        "custom": "Own values (U, g)"
+      }
+    },
+    "shading_kind": {
+      "options": {
+        "roller_shutter": "Roller shutter",
+        "venetian_blind": "Venetian blind",
+        "raffstore": "External venetian blind",
+        "roller_blind": "Roller blind",
+        "pleated_blind": "Pleated blind",
+        "awning": "Awning",
+        "vertical_awning": "Vertical awning/screen",
+        "curtain": "Curtain",
+        "shutters": "Shutters",
+        "other": "Other"
+      }
+    },
+    "shading_mounting": {
+      "options": {
+        "external": "External",
+        "internal": "Internal",
+        "integrated": "Integrated"
+      }
+    },
+    "climate_emitter": {
+      "options": {
+        "underfloor": "Underfloor",
+        "radiator": "Radiator",
+        "ceiling": "Ceiling",
+        "wall": "Wall",
+        "infrared": "Infrared",
+        "fan_coil": "Fan coil",
+        "split": "Split indoor unit",
+        "air": "Air heating",
+        "stove": "Stove",
+        "other": "Other"
+      }
+    },
+    "climate_generator": {
+      "options": {
+        "heat_pump_air": "Air heat pump",
+        "heat_pump_ground": "Ground heat pump",
+        "heat_pump_water": "Water heat pump",
+        "gas": "Gas",
+        "oil": "Oil",
+        "pellet": "Pellets",
+        "wood": "Wood",
+        "district": "District heating",
+        "electric": "Electric",
+        "solar_thermal": "Solar thermal",
+        "other": "Other"
+      }
+    },
+    "climate_function": {
+      "options": {
+        "heat": "Heat",
+        "cool": "Cool",
+        "both": "Heat and cool"
+      }
+    },
+    "climate_response": {
+      "options": {
+        "slow": "Slow",
+        "medium": "Medium",
+        "fast": "Fast"
+      }
+    },
+    "ventilation_system": {
+      "options": {
+        "central": "Central system",
+        "decentral_pushpull": "Decentral push-pull (pair)",
+        "decentral_continuous": "Decentral continuous",
+        "exhaust": "Exhaust fan",
+        "supply": "Supply only",
+        "other": "Other"
+      }
+    },
+    "ventilation_air_role": {
+      "options": {
+        "supply": "Supply",
+        "extract": "Extract",
+        "overflow": "Overflow",
+        "both": "Supply and extract"
+      }
+    },
+    "ventilation_phase": {
+      "options": {
+        "a": "A",
+        "b": "B"
+      }
+    },
+    "room_usage": {
+      "options": {
+        "living": "Living",
+        "dining": "Dining",
+        "kitchen": "Kitchen",
+        "bedroom": "Bedroom",
+        "children": "Children",
+        "bath": "Bath",
+        "toilet": "Toilet",
+        "office": "Office",
+        "hallway": "Hallway",
+        "stairs": "Stairs",
+        "storage": "Storage",
+        "utility": "Utility",
+        "technical": "Technical",
+        "basement": "Basement",
+        "garage": "Garage",
+        "other": "Other"
+      }
+    },
+    "room_conditioned": {
+      "options": {
+        "heated": "Heated",
+        "temperate": "Temperate",
+        "unheated": "Unheated"
+      }
+    },
+    "connection_kind": {
+      "options": {
+        "open": "Open (one air space)",
+        "door": "Door",
+        "overflow": "Overflow opening"
+      }
+    },
+    "air_treatment_device": {
+      "options": {
+        "dehumidifier": "Dehumidifier",
+        "humidifier": "Humidifier",
+        "purifier": "Purifier",
+        "other": "Other"
+      }
+    },
+    "scope": {
+      "options": {
+        "room": "One room",
+        "group": "Several rooms or floors",
+        "central": "Whole house"
+      }
+    },
+    "cardinality": {
+      "options": {
+        "multiple": "Several per area",
+        "single": "Once per area"
+      }
+    },
+    "field_kind": {
+      "options": {
+        "number": "Number",
+        "text": "Text",
+        "bool": "Yes/no",
+        "select": "Choice",
+        "entity": "One entity",
+        "entities": "Several entities"
+      }
+    },
+    "sources": {
+      "options": {
+        "ha_hmip_thermostate": "HA HMIP Thermostate",
+        "entities": "Entities and attributes per area"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "area": {
+        "name": "{area}"
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "domain": "ha_room_properties",
+  "name": "Room Properties",
+  "codeowners": ["@themicro1"],
+  "config_flow": true,
+  "dependencies": ["websocket_api"],
+  "documentation": "https://github.com/themicro1/HA-Room-Properties",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/themicro1/HA-Room-Properties/issues",
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

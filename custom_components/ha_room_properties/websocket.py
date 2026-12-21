@@ -1,0 +1,82 @@
+"""WebSocket commands, for cards and other integrations."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import voluptuous as vol
+from homeassistant.components import websocket_api
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
+
+from .const import API_VERSION, DOMAIN, SIGNAL_UPDATED
+
+
+@callback
+def async_register_commands(hass: HomeAssistant) -> None:
+    """Register the commands."""
+    websocket_api.async_register_command(hass, ws_list)
+    websocket_api.async_register_command(hass, ws_types)
+    websocket_api.async_register_command(hass, ws_subscribe)
+
+
+def _list(hass: HomeAssistant, type_key: str | None, area_id: str | None) -> list[dict[str, Any]]:
+    from . import api
+
+    entries = hass.config_entries.async_loaded_entries(DOMAIN)
+    if not entries:
+        return []
+    hub = entries[0].runtime_data
+    return [api.view(hub, e) for e in hub.query(type_key, area_id)]
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/list",
+        vol.Optional("element_type"): str,
+        vol.Optional("area_id"): str,
+    }
+)
+@callback
+def ws_list(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Return the elements, optionally of one type and one area."""
+    connection.send_result(
+        msg["id"],
+        {
+            "api_version": API_VERSION,
+            "elements": _list(hass, msg.get("element_type"), msg.get("area_id")),
+        },
+    )
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/types"})
+@callback
+def ws_types(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Return the types switched on, with their fields."""
+    from . import api
+
+    connection.send_result(msg["id"], {"api_version": API_VERSION, "types": api.get_types(hass)})
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe"})
+@callback
+def ws_subscribe(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Send the types and areas of every change."""
+
+    @callback
+    def _updated(update: Any) -> None:
+        connection.send_message(
+            websocket_api.event_message(
+                msg["id"],
+                {"types": sorted(update.types), "area_ids": sorted(update.area_ids)},
+            )
+        )
+
+    connection.subscriptions[msg["id"]] = async_dispatcher_connect(hass, SIGNAL_UPDATED, _updated)
+    connection.send_result(msg["id"])

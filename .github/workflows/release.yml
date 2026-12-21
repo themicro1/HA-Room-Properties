@@ -1,0 +1,48 @@
+# Release erstellen / Create a release
+#
+# DE: Unter „Actions → Release → Run workflow“ starten. Die Version kommt aus
+# manifest.json, das Tag heißt v<Version>. Versionen mit Buchstaben
+# (z. B. 0.14.1b1) werden immer als Vorabversion (Pre-release) veröffentlicht.
+# EN: Start under "Actions → Release → Run workflow". The version comes from
+# manifest.json, the tag is v<version>. Versions with letters (e.g. 0.14.1b1)
+# are always published as a pre-release.
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: "Titel / Title (leer = v<Version>)"
+        required: false
+        default: ""
+      prerelease:
+        description: "Vorabversion / Pre-release (nur mit „Beta-Versionen“ sichtbar)"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Release anlegen / create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ inputs.title }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          set -euo pipefail
+          version=$(python3 -c "import json; print(json.load(open('custom_components/ha_room_properties/manifest.json'))['version'])")
+          tag="v$version"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+            echo "::error::Tag $tag gibt es schon. Erst die Version in manifest.json und const.py erhöhen. / Tag $tag already exists. Raise the version in manifest.json and const.py first."
+            exit 1
+          fi
+          if [[ "$version" =~ [A-Za-z] ]]; then PRERELEASE=true; fi
+          gh api "repos/$GITHUB_REPOSITORY/releases" \
+            -f tag_name="$tag" \
+            -f target_commitish="$GITHUB_REF_NAME" \
+            -f name="${TITLE:-$tag}" \
+            -F prerelease="$PRERELEASE" \
+            -F generate_release_notes=true \
+            --jq '.html_url'
