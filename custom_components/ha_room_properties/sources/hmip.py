@@ -65,6 +65,18 @@ def room_windows(data: Mapping[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
+def _members(data: Mapping[str, Any]) -> tuple[str, ...]:
+    """Return the thermostats of a room besides its heating group."""
+    found = [
+        *(data.get("temperature_sensors") or ()),
+        data.get("control_thermostat"),
+        data.get("control_entity"),
+    ]
+    return tuple(
+        str(e) for e in found if isinstance(e, str) and e.startswith("climate.") and e != data.get("climate")
+    )
+
+
 def room_areas(data: Mapping[str, Any]) -> list[str]:
     """Return the areas of a room: newer versions have a list."""
     areas = data.get("areas")
@@ -202,6 +214,7 @@ class HmipReader(SourceReader):
                     origin=HMIP_DOMAIN,
                     values=values,
                     label=f"{place} · {title}",
+                    members=_members(data),
                 )
             )
         return found

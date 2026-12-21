@@ -62,6 +62,9 @@ class Candidate:
     confidence: str = CERTAIN
     # Shown to the user, e.g. "Bad · Dachfenster"
     label: str = ""
+    # Entities that are parts of this element, e.g. the wall thermostats of
+    # a heating group: not elements of their own
+    members: tuple[str, ...] = ()
 
     def value(self, key: str) -> Any:
         """Return a value or None."""

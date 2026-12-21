@@ -208,3 +208,17 @@ def test_maybe_same_is_asked() -> None:
     assert {p.kind for p in result.proposals} == {"new", "same"}
     far = _candidate("far", azimuth=90.0, tilt=90.0)
     assert {p.kind for p in merge.plan(_types(), [stored], [far], [], NOW).proposals} == {"new"}
+
+
+async def test_wall_thermostat_of_a_room_is_no_heating(hass, areas) -> None:
+    from custom_components.ha_room_properties.sources import read_all
+
+    rooms = _rooms(areas)
+    rooms[0]["data"]["control_thermostat"] = "climate.bad_wandthermostat"
+    add_entity(hass, "climate.bad_wandthermostat", areas["Bad"], state="auto")
+    add_entity(hass, "climate.buero_klima", areas["Büro"], state="cool")
+    hmip_entry(hass, rooms)
+    keys = {c.source_key for c in read_all(hass, {}) if c.type == "climate"}
+    assert "entity:climate.bad_wandthermostat" not in keys
+    # Another climate entity of an area stays a suggestion.
+    assert "entity:climate.buero_klima" in keys

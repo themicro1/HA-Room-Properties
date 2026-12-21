@@ -7,6 +7,7 @@ from typing import Any
 
 from homeassistant.core import HomeAssistant
 
+from ..const import SOURCE_ENTITY
 from .base import Candidate, SourceReader
 from .entities import EntityReader
 from .hmip import HmipReader
@@ -24,4 +25,7 @@ def read_all(hass: HomeAssistant, options: Mapping[str, Any]) -> list[Candidate]
             continue
         if reader.available(hass):
             found.extend(reader.candidates(hass, options))
-    return found
+    # Parts of an element found alone (e.g. the wall thermostat of a heating
+    # group) are not elements of their own.
+    members = {f"{SOURCE_ENTITY}{e}" for c in found for e in c.members}
+    return [c for c in found if c.source_key not in members]
