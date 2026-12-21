@@ -167,12 +167,14 @@ async def test_open_plan_area_is_asked(hass: HomeAssistant, areas) -> None:
 async def test_setup_of_one_source_and_other_source(hass: HomeAssistant, areas) -> None:
     # A roof window motor without direction; the thermostat room knows only the direction.
     add_entity(hass, "cover.buero_dachfenster", areas["Büro"], name="Dachfenster", state="closed", device_class="window")
+    add_entity(hass, "climate.buero", areas["Büro"], state="auto")
     # A kitchen window contact without direction: asked.
     add_entity(hass, "binary_sensor.kueche_fenster", areas["Küche"], name="Küche Fenster", device_class="window")
     hmip_entry(
         hass,
         [
-            {"title": "Büro", "data": {"climate": "climate.buero", "area": areas["Büro"], "heating_type": "underfloor",
+            # No area chosen: the room is where its thermostat is.
+            {"title": "Büro", "data": {"climate": "climate.buero", "heating_type": "underfloor",
               "window_list": [{"azimuth": 1, "tilt": 26, "glazing": "triple"}]}},
             # Two windows of the same direction are two windows.
             {"title": "Wohnen", "data": {"climate": "climate.wohnen", "area": areas["Wohnen"], "heating_type": "underfloor",

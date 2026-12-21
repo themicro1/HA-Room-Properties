@@ -20,7 +20,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from ..const import GLAZING
 from .base import CERTAIN, LIKELY, Candidate, FieldValue, SourceReader
-from .helpers import SHADING_KIND, area_name, device_class_of, role_of
+from .helpers import SHADING_KIND, area_name, area_of, device_class_of, role_of
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -77,12 +77,18 @@ def _members(data: Mapping[str, Any]) -> tuple[str, ...]:
     )
 
 
-def room_areas(data: Mapping[str, Any]) -> list[str]:
-    """Return the areas of a room: newer versions have a list."""
+def room_areas(hass: HomeAssistant, data: Mapping[str, Any]) -> list[str]:
+    """Return the areas of a room: newer versions have a list.
+
+    Without a chosen area a room is in the area of its thermostat, as in
+    HA HMIP Thermostate.
+    """
     areas = data.get("areas")
     if isinstance(areas, list) and areas:
         return [a for a in areas if isinstance(a, str)]
     area = data.get("area")
+    if not area and isinstance(climate := data.get("climate"), str):
+        area = area_of(hass, climate)
     found = [area] if isinstance(area, str) and area else []
     # Open plan rooms: more areas besides the main one
     found.extend(a for a in data.get("more_areas") or [] if isinstance(a, str) and a not in found)
@@ -125,7 +131,7 @@ class HmipReader(SourceReader):
         data: Mapping[str, Any],
         default_glazing: str | None,
     ) -> list[Candidate]:
-        areas = room_areas(data)
+        areas = room_areas(hass, data)
         # With several areas the window may be in any of them: asked.
         area_confidence = CERTAIN if len(areas) == 1 else LIKELY
         place = area_name(hass, areas[0]) if areas else title

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
 from ..property_types import CONTACT_CLASSES, SHADING_CLASSES
@@ -58,6 +59,17 @@ def role_of(hass: HomeAssistant, entity_id: str, *, strict: bool = False) -> str
             return "actuators"
         return "cover" if device_class in (*SHADING_CLASSES, None) else None
     return None
+
+
+def area_of(hass: HomeAssistant, entity_id: str) -> str | None:
+    """Return the area of an entity or of its device."""
+    entry = er.async_get(hass).async_get(entity_id)
+    if entry is None:
+        return None
+    if entry.area_id:
+        return entry.area_id
+    device = dr.async_get(hass).async_get(entry.device_id) if entry.device_id else None
+    return device.area_id if device else None
 
 
 def area_name(hass: HomeAssistant, area_id: str | None) -> str:
