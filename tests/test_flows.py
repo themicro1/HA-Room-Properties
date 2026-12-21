@@ -3,6 +3,7 @@
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers.json import json_bytes
 
 from custom_components.ha_room_properties import api
 from custom_components.ha_room_properties.const import DOMAIN
@@ -161,3 +162,46 @@ async def test_open_plan_area_is_asked(hass: HomeAssistant, areas) -> None:
     await hass.async_block_till_done()
     assert len(api.get_windows(hass, area_id=areas["Wohnen"])) == 1
     assert len(api.get_windows(hass, area_id=areas["Bad"])) == 1
+
+
+async def test_setup_of_one_source_and_other_source(hass: HomeAssistant, areas) -> None:
+    # A roof window motor without direction; the thermostat room knows only the direction.
+    add_entity(hass, "cover.buero_dachfenster", areas["Büro"], name="Dachfenster", state="closed", device_class="window")
+    # A kitchen window contact without direction: asked.
+    add_entity(hass, "binary_sensor.kueche_fenster", areas["Küche"], name="Küche Fenster", device_class="window")
+    hmip_entry(
+        hass,
+        [
+            {"title": "Büro", "data": {"climate": "climate.buero", "area": areas["Büro"], "heating_type": "underfloor",
+              "window_list": [{"azimuth": 1, "tilt": 26, "glazing": "triple"}]}},
+            # Two windows of the same direction are two windows.
+            {"title": "Wohnen", "data": {"climate": "climate.wohnen", "area": areas["Wohnen"], "heating_type": "underfloor",
+              "window_list": [{"azimuth": 91, "tilt": 90}, {"azimuth": 91, "tilt": 90}]}},
+        ],
+    )
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"glazing": "triple", "enabled_types": ["window"]})
+    # Only the roof window is asked about, with what each source knows.
+    assert result["step_id"] == "review_same"
+    placeholders = result["description_placeholders"]
+    assert {placeholders["new_details"], placeholders["other_details"]} == {
+        "Home Assistant: cover.buero_dachfenster",
+        "HA HMIP Thermostate: 1°/26°",
+    }
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"same": True})
+    assert result["step_id"] == "review_choose"
+    taken = [o["value"] for o in result["data_schema"].schema["accept"].config["options"]]
+    assert len(taken) == 4
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"accept": taken, "ignore": []})
+    assert result["step_id"] == "review_complete"
+    # The missing field by its label, as in the form.
+    assert result["description_placeholders"]["missing"] == "Direction (0 = north, clockwise)"
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"azimuth": 181})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    # The result goes to the frontend as JSON.
+    json_bytes({k: v for k, v in result.items() if k not in ("data", "context", "result")})
+    await hass.async_block_till_done()
+    assert len(api.get_windows(hass, area_id=areas["Wohnen"])) == 2
+    roof = api.get_windows(hass, area_id=areas["Büro"])
+    assert len(roof) == 1
+    assert (roof[0].azimuth, roof[0].tilt, roof[0].actuators) == (1, 26, ("cover.buero_dachfenster",))

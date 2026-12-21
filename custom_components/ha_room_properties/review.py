@@ -21,7 +21,7 @@ from . import merge
 from .const import ATTR_NAME
 from .forms import element_schema, form_values, parse
 from .hub import RoomProperties
-from .labels import TYPE_LABELS, language
+from .labels import TYPE_LABELS, async_load_field_labels, field_labels, language
 from .model import Element, user_values, utcnow
 from .sources.base import GUESS
 
@@ -31,6 +31,8 @@ if TYPE_CHECKING:
 ACCEPT = "accept"
 IGNORE = "ignore"
 SAME_ANSWER = "same"
+# Names of the sources by the start of their keys
+SOURCE_NAMES = {"ha_hmip_thermostate": "HA HMIP Thermostate", "entity": "Home Assistant"}
 
 
 def draft_hub(hass: HomeAssistant, options: dict[str, Any]) -> RoomProperties:
@@ -73,6 +75,23 @@ class Review:
         if label and element.name is None:
             title = label
         return f"{title} ({kind})"
+
+    def details(self, element_id: str) -> str:
+        """Return where an element comes from and what tells it apart."""
+        element = self.element(element_id)
+        if element is None:
+            return "-"
+        families = {k.split(":", 1)[0] for k in element.sources}
+        origin = ", ".join(sorted(SOURCE_NAMES.get(f, f) for f in families)) or "-"
+        parts: list[str] = []
+        if (azimuth := element.attributes.get("azimuth")) is not None:
+            tilt = element.attributes.get("tilt")
+            parts.append(f"{azimuth:g}°" + (f"/{tilt:g}°" if tilt is not None else ""))
+        ptype = self.hub.all_types.get(element.type)
+        for spec in ptype.identity_fields if ptype else ():
+            value = element.attributes.get(spec.key)
+            parts.extend(value if isinstance(value, (list, tuple)) else [value] if value else [])
+        return f"{origin}: {', '.join(parts)}" if parts else origin
 
     def element(self, element_id: str) -> Element | None:
         """Return a draft or a stored element, as changed so far."""
@@ -213,7 +232,9 @@ class ReviewSteps(FlowHandler):
             data_schema=vol.Schema({vol.Required(SAME_ANSWER, default=True): sel.BooleanSelector()}),
             description_placeholders={
                 "new": review.title(proposal.element_id),
+                "new_details": review.details(proposal.element_id),
                 "other": review.title(proposal.other_id or ""),
+                "other_details": review.details(proposal.other_id or ""),
             },
         )
 
@@ -262,6 +283,7 @@ class ReviewSteps(FlowHandler):
         draft = review.plan.drafts[review.to_complete[0]]
         ptype = review.hub.all_types[draft.type]
         missing = review.asked(draft.id)
+        await async_load_field_labels(self.hass)
         schema = element_schema(
             review.hub,
             ptype,
@@ -277,7 +299,7 @@ class ReviewSteps(FlowHandler):
             description_placeholders={
                 "element": review.title(draft.id),
                 "left": str(len(review.to_complete) - 1),
-                "missing": ", ".join(missing),
+                "missing": field_labels(self.hass, missing),
             },
         )
 

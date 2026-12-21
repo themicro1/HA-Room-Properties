@@ -26,7 +26,7 @@ from .const import (
     SIGNAL_UPDATED,
     SUBENTRY_CUSTOM,
 )
-from .labels import HOUSE, TYPE_LABELS, UNASSIGNED, language
+from .labels import HOUSE, TYPE_LABELS, UNASSIGNED, async_load_field_labels, language
 from .model import Element, utcnow
 from .property_types import PropertyType, all_types, enabled_types, missing_fields
 from .sources import READERS, read_all
@@ -86,6 +86,8 @@ class RoomProperties:
 
     async def async_start(self) -> None:
         """Index the elements and watch the sources."""
+        # Repairs name missing fields by their labels.
+        await async_load_field_labels(self.hass)
         self.load()
         for reader in READERS:
             self._unsubscribe.append(reader.subscribe(self.hass, self._scan.async_schedule_call))
@@ -321,8 +323,9 @@ class RoomProperties:
     def subentry_data(self, element: Element) -> ConfigSubentryData:
         """Return the data of a subentry for a new config entry."""
         ptype = self.all_types[element.type]
+        # Plain dicts: the result of the flow goes out as JSON.
         return ConfigSubentryData(
-            data=MappingProxyType(element.to_data()),
+            data=element.to_data(),
             subentry_type=subentry_type_of(ptype),
             title=self.title(element),
             unique_id=element.id,

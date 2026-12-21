@@ -10,6 +10,7 @@ from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers import issue_registry as ir
 
 from .const import ATTR_NAME, DOMAIN, ISSUE_INCOMPLETE, ISSUE_SUGGESTIONS
+from .labels import async_load_field_labels, field_labels
 
 if TYPE_CHECKING:
     from .hub import RoomProperties
@@ -40,7 +41,7 @@ def async_update_issues(hass: HomeAssistant, hub: RoomProperties) -> None:
             translation_key=ISSUE_INCOMPLETE,
             translation_placeholders={
                 "element": hub.title(element),
-                "missing": ", ".join(missing),
+                "missing": field_labels(hass, missing),
             },
             data={"element_id": element.id},
         )
@@ -88,6 +89,7 @@ class IncompleteFlow(RepairsFlow):
             return self.async_abort(reason="gone")
         ptype = hub.all_types[element.type]
         missing = hub.missing(element)
+        await async_load_field_labels(self.hass)
         schema = element_schema(
             hub, ptype, element.scope, element.attributes, only=[*missing, ATTR_NAME], element_id=element.id
         )
@@ -99,7 +101,10 @@ class IncompleteFlow(RepairsFlow):
         return self.async_show_form(
             step_id="complete",
             data_schema=self.add_suggested_values_to_schema(schema, form_values(ptype, element)),
-            description_placeholders={"element": hub.title(element), "missing": ", ".join(missing)},
+            description_placeholders={
+                "element": hub.title(element),
+                "missing": field_labels(self.hass, missing),
+            },
         )
 
 

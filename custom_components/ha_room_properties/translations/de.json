@@ -14,7 +14,7 @@
       },
       "review_same": {
         "title": "Dasselbe Element?",
-        "description": "Ist **{new}** dasselbe wie **{other}**?",
+        "description": "Zwei Quellen kennen vielleicht dasselbe Element, aber nichts verbindet sie sicher (kein gemeinsamer Sensor oder Antrieb).\n\n**{new}**\n{new_details}\n\n**{other}**\n{other_details}\n\nIst es dasselbe? Dann werden beide zu einem Element zusammengeführt. Sonst bleiben es zwei.",
         "data": {
           "same": "Ja, dasselbe"
         }
@@ -193,7 +193,7 @@
       },
       "review_same": {
         "title": "Dasselbe Element?",
-        "description": "Ist **{new}** dasselbe wie **{other}**?",
+        "description": "Zwei Quellen kennen vielleicht dasselbe Element, aber nichts verbindet sie sicher (kein gemeinsamer Sensor oder Antrieb).\n\n**{new}**\n{new_details}\n\n**{other}**\n{other_details}\n\nIst es dasselbe? Dann werden beide zu einem Element zusammengeführt. Sonst bleiben es zwei.",
         "data": {
           "same": "Ja, dasselbe"
         }
@@ -786,7 +786,7 @@
         "step": {
           "review_same": {
             "title": "Dasselbe Element?",
-            "description": "Ist **{new}** dasselbe wie **{other}**?",
+            "description": "Zwei Quellen kennen vielleicht dasselbe Element, aber nichts verbindet sie sicher (kein gemeinsamer Sensor oder Antrieb).\n\n**{new}**\n{new_details}\n\n**{other}**\n{other_details}\n\nIst es dasselbe? Dann werden beide zu einem Element zusammengeführt. Sonst bleiben es zwei.",
             "data": {
               "same": "Ja, dasselbe"
             }

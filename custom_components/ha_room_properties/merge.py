@@ -140,8 +140,17 @@ def _clean(ptype: PropertyType, key: str, value: Any) -> Any:
     return clean_value(spec, value) if spec else None
 
 
+def _family(source_key: str) -> str:
+    """Return the source a key comes from, e.g. "entity" or "ha_hmip_thermostate"."""
+    return source_key.split(":", 1)[0]
+
+
 def _looks_same(ptype: PropertyType, element: Element, candidate: Candidate) -> bool:
     if element.type != candidate.type:
+        return False
+    # A source lists two elements apart on purpose (e.g. two windows of the
+    # same direction): only different sources can describe the same one.
+    if _family(candidate.source_key) in {_family(k) for k in element.sources}:
         return False
     areas = candidate.value(ATTR_AREA_IDS) or []
     if not areas or not element.area_ids or not set(areas) & set(element.area_ids):

@@ -14,7 +14,7 @@
       },
       "review_same": {
         "title": "The same element?",
-        "description": "Is **{new}** the same as **{other}**?",
+        "description": "Two sources may know the same element, but nothing links them for sure (no shared sensor or motor).\n\n**{new}**\n{new_details}\n\n**{other}**\n{other_details}\n\nIs it the same? Then both are merged into one element. Otherwise they stay two.",
         "data": {
           "same": "Yes, the same"
         }
@@ -193,7 +193,7 @@
       },
       "review_same": {
         "title": "The same element?",
-        "description": "Is **{new}** the same as **{other}**?",
+        "description": "Two sources may know the same element, but nothing links them for sure (no shared sensor or motor).\n\n**{new}**\n{new_details}\n\n**{other}**\n{other_details}\n\nIs it the same? Then both are merged into one element. Otherwise they stay two.",
         "data": {
           "same": "Yes, the same"
         }
@@ -786,7 +786,7 @@
         "step": {
           "review_same": {
             "title": "The same element?",
-            "description": "Is **{new}** the same as **{other}**?",
+            "description": "Two sources may know the same element, but nothing links them for sure (no shared sensor or motor).\n\n**{new}**\n{new_details}\n\n**{other}**\n{other_details}\n\nIs it the same? Then both are merged into one element. Otherwise they stay two.",
             "data": {
               "same": "Yes, the same"
             }
