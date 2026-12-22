@@ -9,7 +9,8 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
-from .const import API_VERSION, DOMAIN, SIGNAL_UPDATED
+from .const import API_VERSION, DOMAIN, SIGNAL_SUGGESTIONS, SIGNAL_UPDATED
+from .panel_api import async_register_panel_commands
 
 
 @callback
@@ -18,6 +19,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_list)
     websocket_api.async_register_command(hass, ws_types)
     websocket_api.async_register_command(hass, ws_subscribe)
+    async_register_panel_commands(hass)
 
 
 def _list(hass: HomeAssistant, type_key: str | None, area_id: str | None) -> list[dict[str, Any]]:
@@ -67,7 +69,7 @@ def ws_types(
 def ws_subscribe(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """Send the types and areas of every change."""
+    """Send the types and areas of every change; {"suggestions": true} when read again."""
 
     @callback
     def _updated(update: Any) -> None:
@@ -78,5 +80,19 @@ def ws_subscribe(
             )
         )
 
-    connection.subscriptions[msg["id"]] = async_dispatcher_connect(hass, SIGNAL_UPDATED, _updated)
+    @callback
+    def _suggestions() -> None:
+        connection.send_message(websocket_api.event_message(msg["id"], {"suggestions": True}))
+
+    remove = [
+        async_dispatcher_connect(hass, SIGNAL_UPDATED, _updated),
+        async_dispatcher_connect(hass, SIGNAL_SUGGESTIONS, _suggestions),
+    ]
+
+    @callback
+    def _unsubscribe() -> None:
+        for unsubscribe in remove:
+            unsubscribe()
+
+    connection.subscriptions[msg["id"]] = _unsubscribe
     connection.send_result(msg["id"])

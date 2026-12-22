@@ -9,31 +9,38 @@ from datetime import timedelta
 from types import MappingProxyType
 from typing import Any
 
-from homeassistant.config_entries import ConfigEntry, ConfigSubentry, ConfigSubentryData
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import floor_registry as fr
 from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.start import async_at_started
+from homeassistant.helpers.storage import Store
 
 from . import merge, repairs
 from .const import (
     CONF_IGNORED,
+    DOMAIN,
     SCOPE_CENTRAL,
     SCOPE_GROUP,
     SCOPE_ROOM,
+    SIGNAL_SUGGESTIONS,
     SIGNAL_UPDATED,
-    SUBENTRY_CUSTOM,
+    SOURCE_USER,
+    STORAGE_VERSION,
 )
-from .labels import HOUSE, TYPE_LABELS, UNASSIGNED, async_load_field_labels, language
-from .model import Element, utcnow
+from .labels import HOUSE, TYPE_LABELS, UNASSIGNED, language
+from .model import Element, utcnow, with_values
 from .property_types import PropertyType, all_types, enabled_types, missing_fields
 from .sources import READERS, read_all
 from .sources.base import GUESS
 
 _LOGGER = logging.getLogger(__name__)
 SCAN_COOLDOWN = timedelta(seconds=10).total_seconds()
+SAVE_DELAY = 1
+# Elements the setup found, handed over to the first start
+DATA_IMPORT = "import"
 
 type RoomPropertiesConfigEntry = ConfigEntry[RoomProperties]
 
@@ -46,11 +53,6 @@ class Update:
     area_ids: frozenset[str]
 
 
-def subentry_type_of(ptype: PropertyType) -> str:
-    """Return the subentry type an element of the type is stored as."""
-    return ptype.key if ptype.builtin else SUBENTRY_CUSTOM
-
-
 class RoomProperties:
     """All elements of the house."""
 
@@ -59,7 +61,13 @@ class RoomProperties:
         self.hass = hass
         self.entry = entry
         self.elements: dict[str, Element] = {}
+        self.ignored: list[dict[str, Any]] = []
         self.plan: merge.Plan | None = None
+        # Ids of the drafts per source key, stable from one scan to the next
+        self._draft_ids: dict[str, str] = {}
+        self._store: Store[dict[str, Any]] = Store(
+            hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}", private=True, atomic_writes=True
+        )
         self._options: Mapping[str, Any] = dict(entry.options)
         self._unsubscribe: list[CALLBACK_TYPE] = []
         self._scan = Debouncer(
@@ -86,9 +94,7 @@ class RoomProperties:
 
     async def async_start(self) -> None:
         """Index the elements and watch the sources."""
-        # Repairs name missing fields by their labels.
-        await async_load_field_labels(self.hass)
-        self.load()
+        await self.async_load()
         for reader in READERS:
             self._unsubscribe.append(reader.subscribe(self.hass, self._scan.async_schedule_call))
         self._unsubscribe.append(
@@ -115,25 +121,28 @@ class RoomProperties:
     @callback
     def _on_area(self, _event: Event) -> None:
         """Areas were renamed or removed: titles and repairs follow."""
-        self.async_update_titles()
-        repairs.async_update_issues(self.hass, self)
-        async_dispatcher_send(
-            self.hass,
-            SIGNAL_UPDATED,
-            Update(frozenset(self.types), frozenset(self.area_ids_in_use())),
-        )
+        self._changed(set(self.types), self.area_ids_in_use())
 
-    # Index
+    # Index and storage
 
-    def load(self) -> None:
-        """Index the elements of the subentries, migrating old ones."""
+    async def async_load(self) -> None:
+        """Read the stored elements; take over subentries and the setup's import."""
+        stored = await self._store.async_load() or {}
+        self.ignored = [dict(i) for i in stored.get("ignored", [])]
+        self.elements = self._elements_of(stored.get("elements", []))
+        taken = self._take_over()
+        if taken or stored.get("elements") is None:
+            await self._store.async_save(self._data())
+
+    def _elements_of(self, items: Iterable[Mapping[str, Any]]) -> dict[str, Element]:
+        """Return the elements of stored data, newer type versions applied."""
         found: dict[str, Element] = {}
         types = self.all_types
-        for sub in self.entry.subentries.values():
+        for data in items:
             try:
-                element = Element.from_data(sub.data, sub.subentry_id)
+                element = Element.from_data(data)
             except (KeyError, TypeError, ValueError):
-                _LOGGER.warning("Skipped a damaged subentry: %s", sub.title)
+                _LOGGER.warning("Skipped a damaged element: %s", data)
                 continue
             ptype = types.get(element.type)
             if ptype is not None and ptype.migrate and element.type_version < ptype.version:
@@ -143,57 +152,58 @@ class RoomProperties:
                     attributes=MappingProxyType(attributes),
                     type_version=ptype.version,
                 )
-                self._write(sub, element)
             found[element.id] = element
-        self.elements = found
+        return found
+
+    def _take_over(self) -> bool:
+        """Move elements of version 0.1 subentries and of the setup into the store."""
+        entry = self.entry
+        items = [dict(sub.data) for sub in entry.subentries.values()]
+        items.extend(entry.data.get(DATA_IMPORT, []))
+        if not items and CONF_IGNORED not in entry.options:
+            return False
+        for element_id, element in self._elements_of(items).items():
+            self.elements.setdefault(element_id, element)
+        keys = {i["key"] for i in self.ignored if not i.get("field")}
+        self.ignored.extend(
+            dict(i) for i in entry.options.get(CONF_IGNORED, []) if i.get("field") or i["key"] not in keys
+        )
+        for sub_id in list(entry.subentries):
+            self.hass.config_entries.async_remove_subentry(entry, sub_id)
+        options = {k: v for k, v in entry.options.items() if k != CONF_IGNORED}
+        data = {k: v for k, v in entry.data.items() if k != DATA_IMPORT}
+        self._options = options
+        self.hass.config_entries.async_update_entry(entry, data=data, options=options)
+        return True
+
+    def _data(self) -> dict[str, Any]:
+        return {
+            "elements": [e.to_data() for e in self.elements.values()],
+            "ignored": self.ignored,
+        }
+
+    def _save(self) -> None:
+        self._store.async_delay_save(self._data, SAVE_DELAY)
+
+    async def async_flush(self) -> None:
+        """Write pending changes now."""
+        await self._store.async_save(self._data())
 
     @callback
     def async_entry_updated(self) -> None:
-        """React to a change of the subentries or the options."""
-        old = self.elements
-        self.load()
-        new = self.elements
-        removed = [old[k] for k in old.keys() - new.keys()]
-        if removed:
-            self._ignore_removed(removed)
-        changed_types: set[str] = set()
-        changed_areas: set[str] = set()
-        for key in old.keys() | new.keys():
-            before, after = old.get(key), new.get(key)
-            if before is not None and after is not None and before.to_data() == after.to_data():
-                continue
-            for element in (before, after):
-                if element is not None:
-                    changed_types.add(element.type)
-                    changed_areas.update(self.areas_of(element))
-        options_changed = dict(self.entry.options) != dict(self._options)
+        """React to a change of the options."""
+        if dict(self.entry.options) == dict(self._options):
+            return
         self._options = dict(self.entry.options)
-        if options_changed:
-            # Other types or other names of attributes: everything may differ.
-            changed_types.update(self.all_types)
-            changed_areas.update(self.area_ids_in_use())
-            self._scan.async_schedule_call()
-        if changed_types:
-            self.async_update_titles()
-            async_dispatcher_send(
-                self.hass,
-                SIGNAL_UPDATED,
-                Update(frozenset(changed_types), frozenset(changed_areas)),
-            )
-        repairs.async_update_issues(self.hass, self)
+        # Other types or other names of attributes: everything may differ.
+        self._changed(set(self.all_types), self.area_ids_in_use())
+        self._scan.async_schedule_call()
 
-    def _ignore_removed(self, removed: Iterable[Element]) -> None:
-        """Deleted elements: their sources must not bring them back."""
-        now = utcnow()
-        ignored = list(self.entry.options.get(CONF_IGNORED, []))
-        keys = {i["key"] for i in ignored if not i.get("field")}
-        for element in removed:
-            for key in element.sources:
-                if key not in keys:
-                    ignored.append(merge.ignore_entry(key, now))
-                    keys.add(key)
-        if len(ignored) != len(self.entry.options.get(CONF_IGNORED, [])):
-            self.set_options({CONF_IGNORED: ignored})
+    @callback
+    def _changed(self, types: set[str], areas: set[str]) -> None:
+        """Tell sensors, consumers and repairs."""
+        async_dispatcher_send(self.hass, SIGNAL_UPDATED, Update(frozenset(types), frozenset(areas)))
+        repairs.async_update_issues(self.hass, self)
 
     def set_options(self, values: Mapping[str, Any]) -> None:
         """Change some options, keeping the others."""
@@ -281,7 +291,7 @@ class RoomProperties:
         return found
 
     def title(self, element: Element) -> str:
-        """Return "Area · Name" as shown for the subentry."""
+        """Return "Area · Name" as shown in lists."""
         lang = language(self.hass.config.language)
         ptype = self.all_types.get(element.type)
         if element.name:
@@ -305,54 +315,65 @@ class RoomProperties:
 
     # Changes
 
-    def _write(self, sub: ConfigSubentry, element: Element) -> None:
-        self.hass.config_entries.async_update_subentry(
-            self.entry, sub, data=element.to_data(), title=self.title(element)
-        )
-
-    def new_subentry(self, element: Element) -> ConfigSubentry:
-        """Return the subentry for a new element."""
-        ptype = self.all_types[element.type]
-        return ConfigSubentry(
-            data=MappingProxyType(element.to_data()),
-            subentry_type=subentry_type_of(ptype),
-            title=self.title(element),
-            unique_id=element.id,
-        )
-
-    def subentry_data(self, element: Element) -> ConfigSubentryData:
-        """Return the data of a subentry for a new config entry."""
-        ptype = self.all_types[element.type]
-        # Plain dicts: the result of the flow goes out as JSON.
-        return ConfigSubentryData(
-            data=element.to_data(),
-            subentry_type=subentry_type_of(ptype),
-            title=self.title(element),
-            unique_id=element.id,
-        )
+    @callback
+    def async_save(self, element: Element, *, notify: bool = True) -> None:
+        """Store a new or changed element."""
+        old = self.elements.get(element.id)
+        if old is not None and old.to_data() == element.to_data():
+            return
+        self.elements[element.id] = element
+        self._save()
+        if notify:
+            areas = self.areas_of(element) | (self.areas_of(old) if old else set())
+            self._changed({element.type}, areas)
 
     @callback
     def async_add(self, element: Element) -> None:
         """Store a new element."""
-        self.hass.config_entries.async_add_subentry(self.entry, self.new_subentry(element))
+        self.async_save(element)
 
     @callback
-    def async_save(self, element: Element) -> None:
-        """Store a changed element."""
-        old = self.elements.get(element.id)
-        sub = self.entry.subentries.get(old.subentry_id) if old and old.subentry_id else None
-        if sub is None:
-            self.async_add(element)
-        else:
-            self._write(sub, element)
+    def async_remove(self, element_id: str) -> None:
+        """Delete an element; its sources do not bring it back."""
+        element = self.elements.pop(element_id, None)
+        if element is None:
+            return
+        # Blinds in front of it and elements that belong to it let go.
+        for other in list(self.elements.values()):
+            windows = other.attributes.get("window_ids")
+            if isinstance(windows, (list, tuple)) and element_id in windows:
+                rest = [w for w in windows if w != element_id]
+                self.async_save(with_values(other, {"window_ids": rest or None}, SOURCE_USER), notify=False)
+            if other.parent_id == element_id:
+                self.async_save(with_values(other, {"parent_id": None}, SOURCE_USER), notify=False)
+        self.ignore_sources(element.sources)
+        self._save()
+        self._changed({element.type}, self.areas_of(element))
 
     @callback
-    def async_update_titles(self) -> None:
-        """Keep the titles in line with the names of the areas."""
-        for sub in list(self.entry.subentries.values()):
-            element = self.elements.get(sub.data.get("id", ""))
-            if element is not None and (title := self.title(element)) != sub.title:
-                self.hass.config_entries.async_update_subentry(self.entry, sub, title=title)
+    def ignore_sources(self, keys: Iterable[str]) -> None:
+        """Put source keys on the ignore list."""
+        now = utcnow()
+        known = {i["key"] for i in self.ignored if not i.get("field")}
+        for key in keys:
+            if key not in known:
+                self.ignored.append(merge.ignore_entry(key, now))
+                known.add(key)
+        self._save()
+
+    @callback
+    def ignore_value(self, key: str, field_key: str, value: Any) -> None:
+        """Put one value of a source on the ignore list."""
+        self.ignored.append(merge.ignore_entry(key, utcnow(), field_key, value))
+        self._save()
+
+    @callback
+    def unignore(self, index: int) -> None:
+        """Take an entry off the ignore list."""
+        if 0 <= index < len(self.ignored):
+            self.ignored.pop(index)
+            self._save()
+            self._scan.async_schedule_call()
 
     # Sources
 
@@ -362,14 +383,17 @@ class RoomProperties:
             self.types,
             self.elements.values(),
             read_all(self.hass, self.entry.options),
-            self.entry.options.get(CONF_IGNORED, []),
+            self.ignored,
             utcnow(),
-            draft_ids=draft_ids,
+            draft_ids=self._draft_ids if draft_ids is None else draft_ids,
         )
 
     async def async_scan(self) -> None:
         """Read the sources: apply what needs no question, keep the rest."""
         found = self.make_plan()
+        self._draft_ids = {
+            key: draft.id for draft in found.drafts.values() for key in draft.sources
+        }
         now = utcnow()
         by_element: dict[str, list[merge.Proposal]] = {}
         for proposal in found.automatic:
@@ -382,6 +406,12 @@ class RoomProperties:
                     self.async_save(changed)
         self.plan = found
         repairs.async_update_issues(self.hass, self)
+        async_dispatcher_send(self.hass, SIGNAL_SUGGESTIONS)
+
+    @callback
+    def async_rescan(self) -> None:
+        """Read the sources soon."""
+        self._scan.async_schedule_call()
 
     def open_questions(self) -> list[merge.Proposal]:
         """Return the suggestions waiting for the user, guesses left out."""

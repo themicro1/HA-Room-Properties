@@ -1,3 +1,5 @@
 pytest-homeassistant-custom-component
 # The newest habluetooth lacks what the test plugin patches; same as Home Assistant pins.
 habluetooth==7.1.2
+# The panel needs the frontend; same version as Home Assistant 2026.10 pins.
+home-assistant-frontend==20260930.5

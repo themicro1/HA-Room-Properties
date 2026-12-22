@@ -55,14 +55,10 @@ class Element:
     meta: Mapping[str, Mapping[str, str]] = field(default_factory=dict)
     changed: str | None = None
     type_version: int = 1
-    # The subentry it is stored in, None while it is only planned
-    subentry_id: str | None = None
 
     @classmethod
-    def from_data(
-        cls, data: Mapping[str, Any], subentry_id: str | None = None
-    ) -> Element:
-        """Return the element stored in a subentry."""
+    def from_data(cls, data: Mapping[str, Any]) -> Element:
+        """Return a stored element."""
         return cls(
             id=data[ATTR_ID],
             type=data[ATTR_TYPE],
@@ -79,11 +75,10 @@ class Element:
             ),
             changed=data.get(ATTR_CHANGED),
             type_version=int(data.get(ATTR_TYPE_VERSION, 1)),
-            subentry_id=subentry_id,
         )
 
     def to_data(self) -> dict[str, Any]:
-        """Return the element as stored in its subentry."""
+        """Return the element as stored."""
         data: dict[str, Any] = {
             ATTR_ID: self.id,
             ATTR_TYPE: self.type,

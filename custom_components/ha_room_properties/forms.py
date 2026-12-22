@@ -1,12 +1,15 @@
-"""Forms made from the property types."""
+"""Forms of the panel, made from the property types.
+
+The panel draws them with Home Assistant's own form (ha-form): each field is
+{"name", "selector", "required"} plus its label and description. Which fields
+show depends on other values (shown_if); the panel applies that while typing.
+"""
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 
-import voluptuous as vol
-from homeassistant.helpers import selector as sel
 
 from .const import (
     ATTR_AREA_IDS,
@@ -14,40 +17,53 @@ from .const import (
     ATTR_NAME,
     ATTR_NOTES,
     ATTR_PARENT_ID,
+    CARDINALITY_SINGLE,
     SCOPE_CENTRAL,
     SCOPE_GROUP,
     SCOPE_ROOM,
 )
-from .model import Element
-from .property_types import (
-    ENTITIES,
-    SCOPE_REQUIRED,
-    FieldSpec,
-    PropertyType,
-    clean_value,
-)
+from .property_types import ENTITIES, SCOPE_REQUIRED, FieldSpec, PropertyType, clean_value
 
 if TYPE_CHECKING:
     from .hub import RoomProperties
 
-AREA = "area"
-AREAS = "areas"
-FLOORS = "floors"
-PARENT = "parent"
+PREFIX = "component.ha_room_properties.selector."
+ENVELOPE_KEYS = (ATTR_NAME, ATTR_AREA_IDS, ATTR_FLOOR_IDS, ATTR_PARENT_ID, ATTR_NOTES)
 
 
-def schema_key(ptype: PropertyType, spec: FieldSpec) -> str:
-    """Return the key of a field in a form.
+class Labels:
+    """Labels of fields and options, from the translations ("selector")."""
 
-    Fields of own types have no translation: their label is the key, so the
-    form shows it.
-    """
-    return spec.key if ptype.builtin else (spec.label or spec.key)
+    def __init__(self, strings: Mapping[str, str]) -> None:
+        """Initialize."""
+        self._strings = strings
 
+    def field(self, ptype: PropertyType, spec: FieldSpec) -> str:
+        """Return the label of a field."""
+        if not ptype.builtin:
+            return spec.label or spec.key
+        return self._strings.get(f"{PREFIX}field.options.{spec.key}", spec.key)
 
-def visible(ptype: PropertyType, values: Mapping[str, Any]) -> list[FieldSpec]:
-    """Return the fields that apply to these values."""
-    return [spec for spec in ptype.fields if spec.is_shown(values)]
+    def envelope(self, key: str) -> str:
+        """Return the label of name, areas, floors, parent or notes."""
+        key = {"area_ids": "areas", "floor_ids": "floors", "parent_id": "parent"}.get(key, key)
+        return self._strings.get(f"{PREFIX}field.options.{key}", key)
+
+    def description(self, ptype: PropertyType, spec: FieldSpec) -> str | None:
+        """Return the description of a field, if any."""
+        if not ptype.builtin:
+            return None
+        return self._strings.get(f"{PREFIX}field_description.options.{spec.key}")
+
+    def option(self, ptype: PropertyType, spec: FieldSpec, value: str) -> str:
+        """Return the label of an option of a select field."""
+        if not ptype.builtin:
+            return value
+        return self._strings.get(f"{PREFIX}{ptype.key}_{spec.key}.options.{value}", value)
+
+    def scope(self, value: str) -> str:
+        """Return the label of a scope."""
+        return self._strings.get(f"{PREFIX}scope.options.{value}", value)
 
 
 def _descendants(hub: RoomProperties, element_id: str) -> set[str]:
@@ -62,186 +78,101 @@ def _descendants(hub: RoomProperties, element_id: str) -> set[str]:
     return found
 
 
-def field_selector(
-    hub: RoomProperties, ptype: PropertyType, spec: FieldSpec
-) -> sel.Selector:
-    """Return the selector of a field."""
+def field_selector(hub: RoomProperties, ptype: PropertyType, spec: FieldSpec, labels: Labels) -> dict[str, Any]:
+    """Return the selector of a field, as ha-form takes it."""
     match spec.kind:
         case "number":
-            config: dict[str, Any] = {
-                "step": spec.step or "any",
-                "mode": sel.NumberSelectorMode.BOX,
-            }
+            config: dict[str, Any] = {"step": spec.step or "any", "mode": "box"}
             if spec.min is not None:
                 config["min"] = spec.min
             if spec.max is not None:
                 config["max"] = spec.max
             if spec.unit:
                 config["unit_of_measurement"] = spec.unit
-            return sel.NumberSelector(sel.NumberSelectorConfig(**config))
+            return {"number": config}
         case "bool":
-            return sel.BooleanSelector()
+            return {"boolean": {}}
         case "select":
-            if ptype.builtin:
-                return sel.SelectSelector(
-                    sel.SelectSelectorConfig(
-                        options=list(spec.options),
-                        translation_key=f"{ptype.key}_{spec.key}",
-                        mode=sel.SelectSelectorMode.DROPDOWN,
-                    )
-                )
-            return sel.SelectSelector(
-                sel.SelectSelectorConfig(
-                    options=list(spec.options), mode=sel.SelectSelectorMode.DROPDOWN
-                )
-            )
+            return {
+                "select": {
+                    "options": [{"value": o, "label": labels.option(ptype, spec, o)} for o in spec.options],
+                    "mode": "dropdown",
+                }
+            }
         case "entity" | "entities":
-            config: dict[str, Any] = {"multiple": spec.kind == ENTITIES}
+            config = {"multiple": spec.kind == ENTITIES}
             if spec.domains:
                 config["domain"] = list(spec.domains)
             if spec.device_classes and len(spec.domains) == 1:
                 config["device_class"] = list(spec.device_classes)
-            return sel.EntitySelector(sel.EntitySelectorConfig(**config))
+            return {"entity": config}
         case "elements":
-            options = [
-                sel.SelectOptionDict(value=e.id, label=hub.title(e))
-                for e in hub.query(spec.element_type)
-            ]
-            return sel.SelectSelector(
-                sel.SelectSelectorConfig(
-                    options=options, multiple=True, mode=sel.SelectSelectorMode.DROPDOWN
-                )
-            )
+            options = [{"value": e.id, "label": hub.title(e)} for e in hub.query(spec.element_type)]
+            return {"select": {"options": options, "multiple": True, "mode": "dropdown"}}
         case _:
-            return sel.TextSelector()
+            return {"text": {}}
 
 
-def place_schema(
-    hub: RoomProperties,
-    ptype: PropertyType,
-    scope: str,
-    element_id: str | None,
-    *,
-    required: bool,
-) -> dict[Any, Any]:
-    """Return the fields for name, area(s), floors and the parent."""
-    fields: dict[Any, Any] = {vol.Optional(ATTR_NAME): sel.TextSelector()}
-    marker = vol.Required if required else vol.Optional
-    if scope == SCOPE_ROOM:
-        fields[marker(AREA)] = sel.AreaSelector()
-    elif scope == SCOPE_GROUP:
-        fields[vol.Optional(AREAS)] = sel.AreaSelector(sel.AreaSelectorConfig(multiple=True))
-        fields[vol.Optional(FLOORS)] = sel.FloorSelector(sel.FloorSelectorConfig(multiple=True))
+def type_view(hub: RoomProperties, ptype: PropertyType, labels: Labels, type_label: str) -> dict[str, Any]:
+    """Return a type with its fields, for the panel."""
+    fields = []
+    for spec in ptype.fields:
+        fields.append(
+            {
+                "name": spec.key,
+                "label": labels.field(ptype, spec),
+                "description": labels.description(ptype, spec),
+                "selector": field_selector(hub, ptype, spec, labels),
+                "required": spec.required,
+                "required_if": list(spec.required_if) if spec.required_if else None,
+                "shown_if": [spec.shown_if[0], list(spec.shown_if[1])] if spec.shown_if else None,
+                "required_in": list(SCOPE_REQUIRED.get((ptype.key, spec.key), ())),
+                "default": spec.default_value(hub.entry.options),
+            }
+        )
+    return {
+        "key": ptype.key,
+        "label": type_label,
+        "icon": ptype.icon,
+        "builtin": ptype.builtin,
+        "single": ptype.cardinality == CARDINALITY_SINGLE,
+        "scopes": [{"value": s, "label": labels.scope(s)} for s in ptype.scopes],
+        "min_areas": ptype.min_areas,
+        "fields": fields,
+        "envelope": {key: labels.envelope(key) for key in (*ENVELOPE_KEYS, "area", "scope")},
+    }
+
+
+def parents(hub: RoomProperties, type_key: str, element_id: str | None) -> list[dict[str, str]]:
+    """Return what an element may belong to: groups and central ones of its type."""
     excluded = _descendants(hub, element_id) if element_id else set()
-    parents = [
-        sel.SelectOptionDict(value=e.id, label=hub.title(e))
-        for e in hub.query(ptype.key)
+    return [
+        {"value": e.id, "label": hub.title(e)}
+        for e in hub.query(type_key)
         if e.scope in (SCOPE_GROUP, SCOPE_CENTRAL) and e.id not in excluded
     ]
-    if parents:
-        fields[vol.Optional(PARENT)] = sel.SelectSelector(
-            sel.SelectSelectorConfig(options=parents, mode=sel.SelectSelectorMode.DROPDOWN)
-        )
-    return fields
 
 
-def element_schema(
-    hub: RoomProperties,
-    ptype: PropertyType,
-    scope: str,
-    values: Mapping[str, Any],
-    *,
-    only: Iterable[str] | None = None,
-    strict: bool = True,
-    element_id: str | None = None,
-) -> vol.Schema:
-    """Return the form of an element.
+def parse(ptype: PropertyType, scope: str, data: Mapping[str, Any]) -> dict[str, Any]:
+    """Return the values the panel sent, cleaned: envelope and attributes.
 
-    only: just these fields (envelope "area_ids" included), e.g. the missing ones.
-    strict: required fields must be filled; else everything may stay empty.
+    Only keys that were sent are returned; an empty value becomes None.
     """
-    wanted = set(only) if only is not None else None
-    fields: dict[Any, Any] = {}
-    place = place_schema(hub, ptype, scope, element_id, required=strict)
-    for key, value in place.items():
-        name = key.schema
-        if wanted is None or (
-            (name in (AREA, AREAS, FLOORS) and ATTR_AREA_IDS in wanted)
-            or (name == ATTR_NAME and ATTR_NAME in wanted)
-        ):
-            fields[key] = value
-    for spec in visible(ptype, values):
-        if wanted is not None and spec.key not in wanted:
-            continue
-        key = schema_key(ptype, spec)
-        # Conditionally required fields are checked by the flow: the condition
-        # may change in the same form.
-        required = spec.required or scope in SCOPE_REQUIRED.get((ptype.key, spec.key), ())
-        marker = vol.Required if strict and required else vol.Optional
-        default = spec.default_value(hub.entry.options)
-        if default is not None and marker is vol.Required:
-            fields[marker(key, default=default)] = field_selector(hub, ptype, spec)
-        else:
-            fields[marker(key)] = field_selector(hub, ptype, spec)
-    if wanted is None:
-        fields[vol.Optional(ATTR_NOTES)] = sel.TextSelector(sel.TextSelectorConfig(multiline=True))
-    return vol.Schema(fields)
-
-
-def form_values(ptype: PropertyType, element: Element | None, values: Mapping[str, Any] | None = None) -> dict[str, Any]:
-    """Return the current values of an element, keyed as in the form."""
-    found: dict[str, Any] = {}
-    source: Mapping[str, Any] = values if values is not None else (element.attributes if element else {})
-    for spec in ptype.fields:
-        if (value := source.get(spec.key)) is not None:
-            found[schema_key(ptype, spec)] = value
-    if element is not None:
-        if element.name:
-            found[ATTR_NAME] = element.name
-        if element.notes:
-            found[ATTR_NOTES] = element.notes
-        if element.scope == SCOPE_ROOM and element.area_ids:
-            found[AREA] = element.area_ids[0]
-        elif element.scope == SCOPE_GROUP:
-            if element.area_ids:
-                found[AREAS] = list(element.area_ids)
-            if element.floor_ids:
-                found[FLOORS] = list(element.floor_ids)
-        if element.parent_id:
-            found[PARENT] = element.parent_id
-    return found
-
-
-def parse(
-    ptype: PropertyType, scope: str, user_input: Mapping[str, Any], shown: Iterable[str] | None = None
-) -> dict[str, Any]:
-    """Return the values of a submitted form: envelope and attributes.
-
-    shown: keys of the form; fields of the form left empty become None.
-    """
-    keys = set(shown) if shown is not None else set(user_input)
     values: dict[str, Any] = {}
-    if ATTR_NAME in keys:
-        values[ATTR_NAME] = (user_input.get(ATTR_NAME) or "").strip() or None
-    if ATTR_NOTES in keys:
-        values[ATTR_NOTES] = (user_input.get(ATTR_NOTES) or "").strip() or None
-    if AREA in keys:
-        area = user_input.get(AREA)
-        values[ATTR_AREA_IDS] = [area] if area else []
-    if AREAS in keys:
-        values[ATTR_AREA_IDS] = sorted(user_input.get(AREAS) or [])
-    if FLOORS in keys:
-        values[ATTR_FLOOR_IDS] = sorted(user_input.get(FLOORS) or [])
-    if PARENT in keys:
-        values[ATTR_PARENT_ID] = user_input.get(PARENT) or None
+    if ATTR_NAME in data:
+        values[ATTR_NAME] = str(data.get(ATTR_NAME) or "").strip() or None
+    if ATTR_NOTES in data:
+        values[ATTR_NOTES] = str(data.get(ATTR_NOTES) or "").strip() or None
+    if ATTR_AREA_IDS in data:
+        areas = [str(a) for a in data.get(ATTR_AREA_IDS) or [] if a]
+        values[ATTR_AREA_IDS] = areas[:1] if scope == SCOPE_ROOM else sorted(set(areas))
+        if scope == SCOPE_CENTRAL:
+            values[ATTR_AREA_IDS] = []
+    if ATTR_FLOOR_IDS in data:
+        values[ATTR_FLOOR_IDS] = sorted({str(f) for f in data.get(ATTR_FLOOR_IDS) or [] if f}) if scope == SCOPE_GROUP else []
+    if ATTR_PARENT_ID in data:
+        values[ATTR_PARENT_ID] = data.get(ATTR_PARENT_ID) or None
     for spec in ptype.fields:
-        key = schema_key(ptype, spec)
-        if key in keys:
-            values[spec.key] = clean_value(spec, user_input.get(key))
+        if spec.key in data:
+            values[spec.key] = clean_value(spec, data.get(spec.key))
     return values
-
-
-def schema_keys(schema: vol.Schema) -> list[str]:
-    """Return the keys of a form."""
-    return [str(k.schema) for k in schema.schema]
-
