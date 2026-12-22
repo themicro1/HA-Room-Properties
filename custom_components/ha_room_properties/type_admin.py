@@ -25,6 +25,7 @@ from .property_types import (
     CARDINALITY_MULTIPLE,
     CARDINALITY_SINGLE,
     CUSTOM_FIELD_KINDS,
+    ELEMENTS,
     ENTITIES,
     ENTITY,
     SELECT,
@@ -90,6 +91,12 @@ def _clean_field(item: Mapping[str, Any], taken: set[str]) -> dict[str, Any]:
         if isinstance(domains, str):
             domains = domains.split(",")
         field["domains"] = [str(d).strip() for d in domains if str(d).strip()]
+    if kind == ELEMENTS:
+        # Links to elements of one type; that type shows them the other way round too
+        element_type = str(item.get("element_type") or "").strip()
+        if not element_type:
+            raise TypeDefinitionError("element_type_needed")
+        field["element_type"] = element_type
     return field
 
 

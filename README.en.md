@@ -45,6 +45,8 @@ The **sources** are set during setup and later at the integration under **Config
 
 Heating/cooling, ventilation and own properties apply to **one room**, **several rooms or floors** or **the whole house**. With "Belongs to" elements hang together, e.g. three indoor units on the outdoor unit of an air conditioner, or the supply and extract of the rooms on the central ventilation unit. With floors, all their areas count, also ones added later.
 
+**Links from both sides:** every link between elements can be kept at both ends. At a window you choose "Shading in front", at the shading "Windows behind it". At a group you choose "Belong to this", at a single element "Belongs to". Own properties can have a field "Link to elements", which can be kept from the other side too. Sensors and openers are no elements of their own and are entered at the window.
+
 **Thermostat:** if an area has only one heating, the room thermostat is used and not asked for. With two or more in the same area each needs its own; if it is missing, a repair is raised.
 
 ## Installation

@@ -257,7 +257,8 @@
         "bool": "Ja/Nein",
         "select": "Auswahl",
         "entity": "Eine Entität",
-        "entities": "Mehrere Entitäten"
+        "entities": "Mehrere Entitäten",
+        "elements": "Verknüpfung zu Elementen"
       }
     },
     "sources": {

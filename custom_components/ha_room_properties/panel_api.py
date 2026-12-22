@@ -22,6 +22,7 @@ from .const import (
     DOMAIN,
     SCOPE_GROUP,
 )
+from . import links
 from .forms import Labels, parents, parse, type_view
 from .hub import RoomProperties
 from .labels import TYPE_LABELS, language
@@ -60,6 +61,8 @@ def element_view(hub: RoomProperties, element: Element) -> dict[str, Any]:
         "missing": hub.missing(element),
         "resolved": views.view(hub, element),
         "parents": parents(hub, element.type, element.id),
+        # The other end of links kept by other elements, by link name
+        "links": links.current(hub, element),
     }
 
 
@@ -76,10 +79,21 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
     lang = msg.get("language") or hass.config.language
     labels = await _labels(hass, lang)
     names = TYPE_LABELS[language(lang)]
-    types = [
-        type_view(hub, t, labels, names.get(t.key) if t.builtin else (t.name or t.key))
-        for t in hub.types.values()
-    ]
+    type_label = {t.key: names.get(t.key) if t.builtin else (t.name or t.key) for t in hub.types.values()}
+    types = [type_view(hub, t, labels, type_label[t.key]) for t in hub.types.values()]
+    for view in types:
+        view["links"] = []
+        for back in links.backs(hub, view["key"]):
+            source = hub.types[back.source_type]
+            spec = source.field(back.field)
+            field_label = labels.field(source, spec) if spec else ""
+            view["links"].append(
+                {
+                    "name": back.name,
+                    "label": links.label(hub, back, language(lang), type_label[back.source_type], field_label),
+                    "options": links.choices(hub, back, None),
+                }
+            )
     connection.send_result(
         msg["id"],
         {
@@ -117,6 +131,7 @@ def _check(hub: RoomProperties, element: Element) -> str | None:
         vol.Required("element_type"): str,
         vol.Required("scope"): str,
         vol.Required("values"): dict,
+        vol.Optional("links"): dict,
     }
 )
 @callback
@@ -144,6 +159,8 @@ def ws_save(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg
         connection.send_error(msg["id"], error, error)
         return
     hub.async_save(element)
+    if msg.get("links"):
+        links.apply(hub, element, msg["links"])
     connection.send_result(msg["id"], element_view(hub, element))
 
 
@@ -249,7 +266,7 @@ async def _types_view(hass: HomeAssistant, hub: RoomProperties, lang: str) -> di
     used = {}
     for element in hub.elements.values():
         used[element.type] = used.get(element.type, 0) + 1
-    kind_labels = {k: labels.raw(f"field_kind.options.{k}", k) for k in ("number", "text", "bool", "select", "entity", "entities")}
+    kind_labels = {k: labels.raw(f"field_kind.options.{k}", k) for k in ("number", "text", "bool", "select", "entity", "entities", "elements")}
     types = []
     for key, ptype in hub.all_types.items():
         label = names.get(key) if ptype.builtin else (ptype.name or key)
@@ -292,6 +309,11 @@ async def _types_view(hass: HomeAssistant, hub: RoomProperties, lang: str) -> di
     return {
         "types": types,
         "kinds": _choices(labels, "field_kind", list(CUSTOM_FIELD_KINDS)),
+        # What an own links field may point to
+        "element_types": [
+            {"value": key, "label": names.get(key) if ptype.builtin else (ptype.name or key)}
+            for key, ptype in hub.all_types.items()
+        ],
         "cardinality": _choices(labels, "cardinality", [CARDINALITY_MULTIPLE, CARDINALITY_SINGLE]),
         "scopes": [{"value": s, "label": labels.scope(s)} for s in type_admin.SCOPES],
     }

@@ -51,6 +51,8 @@ Die **Quellen** stellst du beim Einrichten ein und später bei der Integration u
 
 Heizen/Kühlen, Lüftung und eigene Eigenschaften gelten für **einen Raum**, **mehrere Räume oder Stockwerke** oder **das ganze Haus**. Über „Gehört zu“ hängst du Elemente aneinander, z. B. drei Innengeräte an das Außengerät einer Klimaanlage oder die Zu- und Abluft der Räume an die zentrale Lüftungsanlage. Bei Stockwerken zählen alle ihre Bereiche, auch später angelegte.
 
+**Verknüpfungen von beiden Seiten:** Jede Verknüpfung zwischen Elementen lässt sich an beiden Enden pflegen. Beim Fenster wählst du „Behang davor“, beim Behang „Fenster dahinter“. Bei einer Gruppe wählst du „Gehören hierzu“, beim einzelnen Element „Gehört zu“. Eigene Eigenschaften können ein Feld „Verknüpfung zu Elementen“ haben, das ebenso von der anderen Seite aus pflegbar ist. Sensoren und Antriebe sind keine eigenen Elemente und werden beim Fenster eingetragen.
+
 **Thermostat:** Hat ein Bereich nur eine Heizung, gilt der Raumthermostat und wird nicht abgefragt. Ab zwei Heizungen im selben Bereich braucht jede ihren eigenen; fehlt er, meldet die Integration eine Reparatur.
 
 ## Installation

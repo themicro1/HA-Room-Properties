@@ -70,6 +70,7 @@ const STRINGS = {
       field_exists: "Zwei Felder heißen gleich.",
       options_needed: "Ein Auswahlfeld braucht Auswahlwerte.",
       unknown_type: "Diese Eigenschaft gibt es nicht (mehr).",
+      element_type_needed: "Eine Verknüpfung braucht die Eigenschaft, mit der sie verknüpft.",
     },
     cardArea: "Bereich",
     cardTypes: "Nur diese Eigenschaften (leer = alle)",
@@ -111,6 +112,8 @@ const STRINGS = {
     fieldUnit: "Einheit",
     fieldOptions: "Auswahlwerte (mit Komma)",
     fieldDomains: "Domains der Entitäten (mit Komma, z. B. sensor)",
+    fieldElementType: "Verknüpft mit Elementen der Eigenschaft",
+    linksHint: "Verknüpfungen lassen sich an beiden Enden pflegen; gespeichert wird beim jeweils anderen Element mit.",
     addField: "Feld hinzufügen",
     removeField: "Feld entfernen",
     newType: "Neue eigene Eigenschaft",
@@ -173,6 +176,7 @@ const STRINGS = {
       field_exists: "Two fields have the same name.",
       options_needed: "A choice field needs choices.",
       unknown_type: "This property does not exist (any more).",
+      element_type_needed: "A link needs the property it links to.",
     },
     cardArea: "Area",
     cardTypes: "Only these properties (empty = all)",
@@ -214,6 +218,8 @@ const STRINGS = {
     fieldUnit: "Unit",
     fieldOptions: "Choices (comma separated)",
     fieldDomains: "Domains of the entities (comma separated, e.g. sensor)",
+    fieldElementType: "Linked to elements of the property",
+    linksHint: "Links can be kept at both ends; the other element is saved too.",
     addField: "Add field",
     removeField: "Remove field",
     newType: "New own property",
@@ -625,6 +631,7 @@ class RpEditor extends HTMLElement {
       parent_id: element.parent_id || undefined,
       scope: this.scope,
       ...(element.attributes || {}),
+      ...(element.links || {}),
     };
     this.keyHandler = (event) => { if (event.key === "Escape") this.close(); };
     document.addEventListener("keydown", this.keyHandler);
@@ -663,13 +670,20 @@ class RpEditor extends HTMLElement {
         || field.required_in.includes(v.scope);
       schema.push({ name: field.name, required: Boolean(required) && field.default === null, selector: field.selector });
     }
+    for (const link of type.links || []) {
+      // The other end of a link, shown even when empty so it can be found; this element is left out
+      const options = link.options.filter((o) => o.value !== this._element.id);
+      schema.push({ name: link.name, selector: { select: { options, multiple: true, mode: "dropdown" } } });
+    }
     schema.push({ name: "notes", selector: { text: { multiline: true } } });
     this.labels = {
       name: env.name, scope: env.scope, area: env.area, area_ids: env.area_ids, floor_ids: env.floor_ids,
       parent_id: env.parent_id, notes: env.notes,
       ...Object.fromEntries(type.fields.map((f) => [f.name, f.label])),
+      ...Object.fromEntries((type.links || []).map((l) => [l.name, l.label])),
     };
     this.helpers = Object.fromEntries(type.fields.filter((f) => f.description).map((f) => [f.name, f.description]));
+    if ((type.links || []).length) this.helpers[type.links[0].name] = t(this._hass).linksHint;
     return schema;
   }
 
@@ -740,7 +754,8 @@ class RpEditor extends HTMLElement {
       values[field.name] = shown ? (v[field.name] ?? null) : null;
     }
     try {
-      await data.save({ element_id: this._element.id, element_type: this.type.key, scope: v.scope, values });
+      const links = Object.fromEntries((this.type.links || []).map((l) => [l.name, v[l.name] || []]));
+      await data.save({ element_id: this._element.id, element_type: this.type.key, scope: v.scope, values, links });
       this.close();
     } catch (err) {
       this.shadowRoot.querySelector(".error").textContent = s.errors[err.code] || err.message || String(err);
@@ -892,6 +907,7 @@ class RpTypeEditor extends HTMLElement {
     if (field.kind === "number" || field.kind === "text") schema.push({ name: "unit", selector: { text: {} } });
     if (field.kind === "select") schema.push({ name: "options", required: true, selector: { text: {} } });
     if (field.kind === "entity" || field.kind === "entities") schema.push({ name: "domains", selector: { text: {} } });
+    if (field.kind === "elements") schema.push({ name: "element_type", required: true, selector: { select: { options: view.element_types, mode: "dropdown" } } });
     return schema;
   }
 
@@ -899,7 +915,7 @@ class RpTypeEditor extends HTMLElement {
     const s = t(this.hass);
     const box = this.shadowRoot.querySelector(".fields");
     box.innerHTML = `<h3>${esc(s.fieldsTitle)}</h3>`;
-    const labels = { label: s.fieldLabel, kind: s.fieldKind, required: s.fieldRequired, unit: s.fieldUnit, options: s.fieldOptions, domains: s.fieldDomains };
+    const labels = { label: s.fieldLabel, kind: s.fieldKind, required: s.fieldRequired, unit: s.fieldUnit, options: s.fieldOptions, domains: s.fieldDomains, element_type: s.fieldElementType };
     this.fieldValues.forEach((field, index) => {
       const wrap = document.createElement("div");
       wrap.className = "field";

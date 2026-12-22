@@ -42,7 +42,7 @@ ENTITIES = "entities"
 ELEMENTS = "elements"
 FIELD_KINDS = (NUMBER, TEXT, BOOL, SELECT, ENTITY, ENTITIES, ELEMENTS)
 # Kinds a user may choose for an own type
-CUSTOM_FIELD_KINDS = (NUMBER, TEXT, BOOL, SELECT, ENTITY, ENTITIES)
+CUSTOM_FIELD_KINDS = (NUMBER, TEXT, BOOL, SELECT, ENTITY, ENTITIES, ELEMENTS)
 
 
 @dataclass(frozen=True, slots=True)
@@ -552,7 +552,7 @@ def custom_type(definition: Mapping[str, Any]) -> PropertyType:
     fields: list[FieldSpec] = []
     for item in definition.get("fields", []):
         kind = item.get("kind", TEXT)
-        if kind not in CUSTOM_FIELD_KINDS:
+        if kind not in CUSTOM_FIELD_KINDS or (kind == ELEMENTS and not item.get("element_type")):
             continue
         fields.append(
             FieldSpec(
@@ -563,6 +563,7 @@ def custom_type(definition: Mapping[str, Any]) -> PropertyType:
                 options=tuple(item.get("options", ())),
                 domains=tuple(item.get("domains", ())),
                 label=item.get("label") or item["key"],
+                element_type=item.get("element_type") if kind == ELEMENTS else None,
             )
         )
     scopes = tuple(s for s in definition.get("scopes", [SCOPE_ROOM]) if s in (SCOPE_ROOM, SCOPE_GROUP, SCOPE_CENTRAL))
