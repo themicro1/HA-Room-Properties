@@ -70,6 +70,8 @@ exists as `async_get_…` with the same arguments.
 | `get_ventilation(hass, *, area_id=None, include_shared=True)` | `list[Ventilation]` |
 | `get_elements(hass, type_key=None, *, area_id=None, include_shared=True)` | `list[Element]`, any type incl. `room`, `connection`, `air_treatment`, `custom_*` |
 | `get_types(hass)` | the enabled types with their fields (see `types` below) |
+| `register_source(hass, key, name, get_elements)` | offer your own elements (see below); returns the unregister callable |
+| `source_changed(hass, key)` | tell Room Properties that your elements changed |
 
 When not loaded, every getter returns `[]`. Results are frozen dataclasses with
 `as_dict()`; sorted by title.
@@ -142,6 +144,13 @@ phase opposite), `fan_entity`, `mode_entity`, `heat_recovery`,
 `heat_recovery_efficiency` (%), `moisture_recovery`, `airflow_m3h`,
 `airflow_max_m3h`, `notes`, `complete`, `changed`.
 
+Since 0.2.0, where the unit shows what it does and measures (entity ids, all
+optional): `state_entity` (what runs now), `strength_entity` (current
+strength, %), `temperature_entity` and `humidity_entity` (room values the unit
+measures), `co2_entity`, `heat_recovery_entity` (measured heat recovery, %),
+`problem_entity` (`binary_sensor`, on = fault), `room_logic_entity` (what the
+unit's own room automation does).
+
 ### `Element` (any type)
 
 `id`, `type`, `scope`, `area_ids`, `floor_ids`, `parent_id`, `name`, `title`,
@@ -166,6 +175,48 @@ entry.async_on_unload(async_dispatcher_connect(hass, api.SIGNAL_UPDATED, on_upda
 Also listen to `SIGNAL_CONFIG_ENTRY_CHANGED` (from `homeassistant.config_entries`)
 for domain `ha_room_properties` to notice when it is loaded, unloaded or
 removed, and fall back to your own data then.
+
+### Offering elements (`register_source`)
+
+An integration that knows elements of rooms (e.g. ventilation units it
+controls) offers them instead of writing anything:
+
+```python
+from custom_components.ha_room_properties import api
+
+def elements(hass) -> list[api.SourceElement]:
+    return [
+        api.SourceElement(
+            key="90:64:9b:00:00:01",            # stable within your source
+            type="ventilation",
+            area_ids=("bath",),
+            name="Bath fan",
+            values={"system": "decentral_pushpull", "fan_entity": "fan.bath",
+                    "humidity_entity": "sensor.bath_humidity"},
+            members=("fan.bath",),               # parts: no elements of their own
+        )
+    ]
+
+remove = api.register_source(hass, "my_domain", "My integration", elements)
+entry.async_on_unload(remove)
+api.source_changed(hass, "my_domain")          # after your data changed
+```
+
+- `key` of the source: usually your domain, without `:`. Each element's source
+  key becomes `<source>:<element key>`.
+- `values`: fields of the type (see the field reference); unknown fields are
+  dropped, values are checked like user input. `None` = not known.
+- Merged like built-in sources: a new element is a **suggestion** the user
+  accepts; an element with the same identity (e.g. the same `fan_entity`) is
+  linked and its empty fields are filled; values the user entered are never
+  changed (other values become suggestions).
+- `confidence`: `certain` (default), `likely` or `guess` (guesses are not
+  suggested on their own).
+- Works before Room Properties is set up (the registration is kept and read
+  when it starts). `get_elements` is called from the event loop on every scan;
+  keep it fast and do not raise.
+- Sources registered later are on until the user switches them off under
+  Options → Settings → Sources.
 
 ### Recommended consumer pattern
 
@@ -247,6 +298,14 @@ Cardinality: `multiple` per area · scopes: `room`, `group`, `central`
 | `phase` | select | `a`, `b` | no |  |
 | `fan_entity` | entity | domains: fan, select, number, switch, climate | no |  |
 | `mode_entity` | entity | domains: select, input_select, fan | no |  |
+| `state_entity` | entity | domains: sensor, select, input_select | no |  |
+| `strength_entity` | entity | domains: sensor, number | no |  |
+| `temperature_entity` | entity | domains: sensor (temperature) | no |  |
+| `humidity_entity` | entity | domains: sensor (humidity) | no |  |
+| `co2_entity` | entity | domains: sensor (carbon_dioxide) | no |  |
+| `heat_recovery_entity` | entity | domains: sensor | no |  |
+| `problem_entity` | entity | domains: binary_sensor | no |  |
+| `room_logic_entity` | entity | domains: sensor | no |  |
 | `heat_recovery` | bool |  | no |  |
 | `heat_recovery_efficiency` | number | % | no |  |
 | `moisture_recovery` | bool |  | no |  |

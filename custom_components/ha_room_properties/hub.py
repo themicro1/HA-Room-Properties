@@ -30,6 +30,7 @@ from .labels import HOUSE, TYPE_LABELS, UNASSIGNED, async_load_field_labels, lan
 from .model import Element, utcnow
 from .property_types import PropertyType, all_types, enabled_types, missing_fields
 from .sources import READERS, read_all
+from .sources import external
 from .sources.base import GUESS
 
 _LOGGER = logging.getLogger(__name__)
@@ -62,6 +63,8 @@ class RoomProperties:
         self.plan: merge.Plan | None = None
         self._options: Mapping[str, Any] = dict(entry.options)
         self._unsubscribe: list[CALLBACK_TYPE] = []
+        # Subscriptions to sources other integrations registered
+        self._external: dict[str, CALLBACK_TYPE] = {}
         self._scan = Debouncer(
             hass,
             _LOGGER,
@@ -91,6 +94,10 @@ class RoomProperties:
         self.load()
         for reader in READERS:
             self._unsubscribe.append(reader.subscribe(self.hass, self._scan.async_schedule_call))
+        self._sync_external()
+        self._unsubscribe.append(
+            external.on_registrations_changed(self.hass, self._on_registrations_changed)
+        )
         self._unsubscribe.append(
             self.hass.bus.async_listen(ar.EVENT_AREA_REGISTRY_UPDATED, self._on_area)
         )
@@ -111,6 +118,26 @@ class RoomProperties:
         for remove in self._unsubscribe:
             remove()
         self._unsubscribe.clear()
+        for remove in self._external.values():
+            remove()
+        self._external.clear()
+
+    @callback
+    def _sync_external(self) -> None:
+        """Subscribe to registered sources, drop those that are gone."""
+        current = {reader.key: reader for reader in external.readers(self.hass)}
+        for key in list(self._external):
+            if key not in current:
+                self._external.pop(key)()
+        for key, reader in current.items():
+            if key not in self._external:
+                self._external[key] = reader.subscribe(self.hass, self._scan.async_schedule_call)
+
+    @callback
+    def _on_registrations_changed(self) -> None:
+        """A source was registered or removed: read again."""
+        self._sync_external()
+        self._scan.async_schedule_call()
 
     @callback
     def _on_area(self, _event: Event) -> None:

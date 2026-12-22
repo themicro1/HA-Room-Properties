@@ -39,7 +39,7 @@ Alle lassen sich in den Optionen unter **Eigenschaften → An- und abwählen** e
 | **Fenster** (mehrfach je Bereich) | Art (Fenster, Fenster-/Balkontür, Dachfenster), Richtung, Neigung, Öffnungsart (Öffnen, Kippen, beides, schiebend, fest), Verglasung oder eigener U-/g-Wert, Größe, Brüstungshöhe, Rahmenanteil, „Sonne erreicht das Fenster“, Sensoren nach Rolle (offen allgemein, Flügel offen, Flügel gekippt, Kombisensor), Fensterantriebe |
 | **Behang** | Art (Rollladen, Jalousie, Raffstore, Rollo, Plissee, Markise, Senkrechtmarkise, Vorhang, Klappladen), Montage, Entität, **Fenster dahinter (eins oder mehrere)**, Abminderungsfaktor Fc |
 | **Heizen/Kühlen** | Wärmeübergabe (Fußboden, Heizkörper, Decke, Wand, Infrarot, Gebläsekonvektor, Klima-Innengerät, Luft, Ofen), Erzeuger, Funktion (heizen, kühlen, beides), Thermostat, Betriebsart-Entität, Trägheit, Leistung |
-| **Lüftung** | System (zentral, dezentral reversierend im Paar, dezentral durchlaufend, Abluft, Zuluft), Rolle der Luft im Raum, Phase im Paar, Lüfter-Entität, Wärme- und Feuchterückgewinnung, Volumenstrom |
+| **Lüftung** | System (zentral, dezentral reversierend im Paar, dezentral durchlaufend, Abluft, Zuluft), Rolle der Luft im Raum, Phase im Paar, Lüfter-Entität, Wärme- und Feuchterückgewinnung, Volumenstrom; wo das Gerät Zustand, Stärke, Raumtemperatur, Raumfeuchte, CO₂, gemessene WRG, Störung und Raumlogik zeigt |
 | **Raumdaten** (einmal je Bereich) | Nutzung, Grundfläche, Raumhöhe, beheizt/temperiert/unbeheizt |
 | **Raumverbindung** | verbindet zwei oder mehr Bereiche: offen (ein Luftraum, z. B. Küche–Essen–Wohnen), Tür, Überströmöffnung; optional Türkontakte |
 | **Luftbehandlung** | Entfeuchter, Befeuchter, Luftreiniger mit Entität und Leistung |
@@ -75,10 +75,11 @@ Danach ist jedes Element ein Eintrag unter der Integration („Bereich · Name�
 | **HA HMIP Thermostate** | Fenster aus `window_list` bzw. `window_directions`, Bereich des Raums (auch weitere Bereiche), Verglasung (`null` = Raum bzw. global), Kontakte, Fensterantriebe und Rollläden (als Behang mit Verweis auf die Fenster); je Raum ein Element Heizen/Kühlen aus Heizart, Kühlen und Heizungsgruppe |
 | **Entitäten je Bereich** | Kontakte (`binary_sensor` window/door/opening), Kombisensoren (z. B. Fenstergriff mit offen/gekippt/zu), Rollläden usw. (`cover` shutter/blind/shade/awning/curtain), Fensterantriebe (`cover` window). Kontakt und Rollladen desselben Fensters werden über ihre Namen zusammengefasst. Lüfter, Befeuchter und Thermostate nur als Vermutung. |
 | **customize-Attribute** | `azimuth`, `tilt`, `glazing`, `width`, `height` an Kontakten und Rollläden; Namen in den Optionen einstellbar |
+| **Angemeldete Integrationen** | Was andere Integrationen über `api.register_source()` anbieten, z. B. [Lüftungsknoten](https://github.com/themicro1/HA-Lueftungsknoten): je Knoten ein Element Lüftung mit Lüfter, Betriebsart und den Entitäten für Zustand, Stärke, Raumwerte, WRG und Störung. Neue Quellen sind eingeschaltet, bis du sie unter **Optionen → Einstellungen → Quellen** abschaltest. |
 
 Ändert sich eine Quelle, werden **nur leere Felder** und Werte **derselben Quelle** von selbst übernommen. Alles andere erscheint als Reparatur „N neue Vorschläge“ und unter **Optionen → Neu einlesen**. Gelöschte Elemente und ignorierte Vorschläge kommen auf die Ignorierliste und kommen nicht wieder; unter **Optionen → Ignorierliste** lassen sie sich wieder zulassen.
 
-Grundriss-Integrationen sind noch nicht angebunden. Wie ein Leser dafür aussieht, steht in `custom_components/ha_room_properties/sources/base.py`.
+Grundriss-Integrationen sind noch nicht angebunden. Andere Integrationen melden ihre Elemente selbst an (`api.register_source()`, siehe [docs/API.md](docs/API.md#offering-elements-register_source)); wie ein eingebauter Leser aussieht, steht in `custom_components/ha_room_properties/sources/base.py`.
 
 ## Sensor je Bereich
 

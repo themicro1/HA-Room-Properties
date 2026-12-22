@@ -30,6 +30,7 @@ from .const import (
     CONF_IGNORED,
     CONF_NAME_WORDS,
     CONF_SOURCES,
+    CONF_SOURCES_OFFERED,
     CUSTOM_PREFIX,
     DEFAULT_ATTRIBUTE_NAMES,
     DEFAULT_GLAZING,
@@ -59,8 +60,9 @@ from .property_types import (
     slug,
 )
 from .review import Review, ReviewSteps, draft_hub
-from .sources import READERS
+from .sources import all_readers, is_enabled
 from .sources.base import GUESS
+from .sources import external
 from .sources.hmip import HMIP_DOMAIN
 
 SCOPE = "scope"
@@ -104,7 +106,11 @@ def overview(review: Review) -> dict[str, str]:
     for key in plan.drafts:
         if plan.confidence.get(key) != GUESS:
             origins.update(plan.origins.get(key, set()))
-    names = {HMIP_DOMAIN: "HA HMIP Thermostate", "entities": "Home Assistant"}
+    names = {
+        HMIP_DOMAIN: "HA HMIP Thermostate",
+        "entities": "Home Assistant",
+        **external.names(review.hub.hass),
+    }
     kinds = Counter(TYPE_LABELS[lang].get(d.type, d.type) for d in drafts)
     return {
         "found": str(len(drafts)),
@@ -244,17 +250,20 @@ class RoomPropertiesOptionsFlow(OptionsFlow, ReviewSteps):
                     CONF_NAME_WORDS: user_input.get(CONF_NAME_WORDS, ""),
                     CONF_ATTRIBUTE_NAMES: names,
                     CONF_SOURCES: list(user_input.get(CONF_SOURCES, [])),
+                    CONF_SOURCES_OFFERED: [r.key for r in all_readers(self.hass)],
                 }
             )
         names = {**DEFAULT_ATTRIBUTE_NAMES, **(options.get(CONF_ATTRIBUTE_NAMES) or {})}
+        readers = all_readers(self.hass)
         fields: dict[Any, Any] = {
             vol.Required(CONF_GLAZING, default=options.get(CONF_GLAZING, DEFAULT_GLAZING)): _glazing_choice(),
             vol.Optional(CONF_NAME_WORDS, default=options.get(CONF_NAME_WORDS, "")): sel.TextSelector(),
             vol.Optional(
-                CONF_SOURCES, default=options.get(CONF_SOURCES, [r.key for r in READERS])
+                CONF_SOURCES,
+                default=[r.key for r in readers if is_enabled(r.key, options)],
             ): sel.SelectSelector(
                 sel.SelectSelectorConfig(
-                    options=[r.key for r in READERS], multiple=True, translation_key="sources"
+                    options=[r.key for r in readers], multiple=True, translation_key="sources"
                 )
             ),
         }

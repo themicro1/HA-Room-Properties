@@ -19,11 +19,11 @@ field changes meaning or goes away.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass
 from typing import Any
 
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
@@ -31,9 +31,23 @@ from .const import API_VERSION, DOMAIN, ENTRY_VERSION, SCOPE_ROOM, SIGNAL_UPDATE
 from .hub import RoomProperties, Update
 from .model import Element as StoredElement
 from .property_types import CONTACT_ROLES, resolved
+from .sources import external as _external
 from .sources.entities import IGNORED_PLATFORMS
+from .sources.external import SourceElement
 
 SCHEMA_VERSION = ENTRY_VERSION
+
+# Fields of Ventilation that name the entity of one property of the unit
+VENTILATION_ENTITY_FIELDS = (
+    "state_entity",
+    "strength_entity",
+    "temperature_entity",
+    "humidity_entity",
+    "co2_entity",
+    "heat_recovery_entity",
+    "problem_entity",
+    "room_logic_entity",
+)
 
 __all__ = [
     "API_VERSION",
@@ -42,6 +56,7 @@ __all__ = [
     "Climate",
     "Element",
     "Shading",
+    "SourceElement",
     "Update",
     "Ventilation",
     "Window",
@@ -58,6 +73,8 @@ __all__ = [
     "get_ventilation",
     "get_windows",
     "is_loaded",
+    "register_source",
+    "source_changed",
 ]
 
 
@@ -224,6 +241,15 @@ class Ventilation:
     notes: str | None
     complete: bool
     changed: str | None
+    # Where the unit shows what it does and measures (0.2.0)
+    state_entity: str | None = None
+    strength_entity: str | None = None
+    temperature_entity: str | None = None
+    humidity_entity: str | None = None
+    co2_entity: str | None = None
+    heat_recovery_entity: str | None = None
+    problem_entity: str | None = None
+    room_logic_entity: str | None = None
 
     def as_dict(self) -> dict[str, Any]:
         """Return as plain data."""
@@ -233,6 +259,31 @@ class Ventilation:
 def _hub(hass: HomeAssistant) -> RoomProperties | None:
     entries = hass.config_entries.async_loaded_entries(DOMAIN)
     return entries[0].runtime_data if entries else None
+
+
+@callback
+def register_source(
+    hass: HomeAssistant,
+    key: str,
+    name: str,
+    get_elements: Callable[[HomeAssistant], list[SourceElement]],
+) -> CALLBACK_TYPE:
+    """Offer elements another integration knows about; returns the unregister callable.
+
+    key: stable id of the source, usually the domain of the integration (no ":").
+    get_elements: called on every scan (from the event loop) and returns
+    SourceElement items. Room Properties merges them like its own sources: new
+    elements are suggested, missing values filled in, user values never changed.
+    Call source_changed() when the elements change. Works before Room
+    Properties is set up; unregister when your config entry unloads.
+    """
+    return _external.register(hass, key, name, get_elements)
+
+
+@callback
+def source_changed(hass: HomeAssistant, key: str) -> None:
+    """Tell Room Properties that the elements of a registered source changed."""
+    _external.changed(hass, key)
 
 
 @callback
@@ -399,6 +450,7 @@ def _ventilation(hub: RoomProperties, element: StoredElement) -> Ventilation:
         notes=element.notes,
         complete=not hub.missing(element),
         changed=element.changed,
+        **{key: values.get(key) for key in VENTILATION_ENTITY_FIELDS},
     )
 
 

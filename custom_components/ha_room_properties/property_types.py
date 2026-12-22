@@ -417,6 +417,15 @@ VENTILATION = PropertyType(
         ),
         FieldSpec("fan_entity", ENTITY, domains=("fan", "select", "number", "switch", "climate"), identity=True),
         FieldSpec("mode_entity", ENTITY, domains=("select", "input_select", "fan")),
+        # Where the unit shows what it does and measures (added in 0.2.0)
+        FieldSpec("state_entity", ENTITY, domains=("sensor", "select", "input_select")),
+        FieldSpec("strength_entity", ENTITY, domains=("sensor", "number")),
+        FieldSpec("temperature_entity", ENTITY, domains=("sensor",), device_classes=("temperature",)),
+        FieldSpec("humidity_entity", ENTITY, domains=("sensor",), device_classes=("humidity",)),
+        FieldSpec("co2_entity", ENTITY, domains=("sensor",), device_classes=("carbon_dioxide",)),
+        FieldSpec("heat_recovery_entity", ENTITY, domains=("sensor",)),
+        FieldSpec("problem_entity", ENTITY, domains=("binary_sensor",)),
+        FieldSpec("room_logic_entity", ENTITY, domains=("sensor",)),
         FieldSpec("heat_recovery", BOOL),
         FieldSpec(
             "heat_recovery_efficiency",

@@ -6,7 +6,7 @@ from typing import Final
 
 DOMAIN: Final = "ha_room_properties"
 NAME: Final = "Room Properties"
-VERSION: Final = "0.1.4"
+VERSION: Final = "0.2.0"
 # Version of the public API (api.py). Raised when a field changes meaning or
 # goes away; new fields keep it.
 API_VERSION: Final = 1
@@ -60,6 +60,8 @@ CONF_ENABLED_TYPES: Final = "enabled_types"
 CONF_CUSTOM_TYPES: Final = "custom_types"
 CONF_IGNORED: Final = "ignored"
 CONF_SOURCES: Final = "sources"
+# The sources offered when CONF_SOURCES was saved (later ones are on by default)
+CONF_SOURCES_OFFERED: Final = "sources_offered"
 
 # customize attributes read from contacts and blinds: field -> attribute
 DEFAULT_ATTRIBUTE_NAMES: Final = {
