@@ -65,6 +65,11 @@ const STRINGS = {
       areas_needed: "Bitte genug Bereiche oder Stockwerke wählen.",
       already_defined: "Dieser Bereich hat diese Eigenschaft schon.",
       outdated: "Der Vorschlag ist nicht mehr offen.",
+      name_needed: "Bitte einen Namen angeben.",
+      label_needed: "Jedes Feld braucht eine Bezeichnung.",
+      field_exists: "Zwei Felder heißen gleich.",
+      options_needed: "Ein Auswahlfeld braucht Auswahlwerte.",
+      unknown_type: "Diese Eigenschaft gibt es nicht (mehr).",
     },
     cardArea: "Bereich",
     cardTypes: "Nur diese Eigenschaften (leer = alle)",
@@ -72,6 +77,36 @@ const STRINGS = {
     no: "nein",
     elements: "Elemente",
     list: "Liste der Eigenschaften und Werte",
+    properties: "Eigenschaften",
+    propertiesHint: "Mit Häkchen in Gebrauch. Abgewählte Eigenschaften behalten ihre Daten, werden aber nicht angezeigt, eingelesen oder weitergegeben.",
+    builtin: "eingebaut",
+    own: "eigene",
+    fieldsN: (n) => `${n} ${n === 1 ? "Feld" : "Felder"}`,
+    elementsN: (n) => `${n} ${n === 1 ? "Element" : "Elemente"}`,
+    addOwn: "Eigene Eigenschaft",
+    deleteType: "Eigene Eigenschaft löschen? Ihre Elemente bleiben gespeichert, werden aber nicht mehr angezeigt.",
+    windowDefaults: "Vorgaben für Fenster",
+    defaultGlazing: "Standard-Verglasung",
+    attributeFor: (label) => `Attribut für ${label}`,
+    attributeHint: "Name des Attributs an Kontakten und Rollläden (customize). Leer = nicht einlesen.",
+    reading: "Einlesen",
+    sourcesLabel: "Quellen",
+    nameWords: "Eigene Wörter, die aus Gerätenamen entfernt werden (mit Komma)",
+    saved: "Gespeichert.",
+    typeName: "Name",
+    cardinality: "Wie oft je Bereich",
+    scopes: "Mögliche Geltungsbereiche",
+    typeIcon: "Symbol",
+    fieldsTitle: "Felder",
+    fieldLabel: "Bezeichnung",
+    fieldKind: "Art",
+    fieldRequired: "Pflichtfeld",
+    fieldUnit: "Einheit",
+    fieldOptions: "Auswahlwerte (mit Komma)",
+    fieldDomains: "Domains der Entitäten (mit Komma, z. B. sensor)",
+    addField: "Feld hinzufügen",
+    removeField: "Feld entfernen",
+    newType: "Neue eigene Eigenschaft",
     ownHint: "Eigene Eigenschaft: gleiche Namen und Einheiten wie in der Liste helfen anderen Integrationen.",
   },
   en: {
@@ -126,6 +161,11 @@ const STRINGS = {
       areas_needed: "Please choose enough areas or floors.",
       already_defined: "This area has this property already.",
       outdated: "The suggestion is no longer open.",
+      name_needed: "Please give a name.",
+      label_needed: "Every field needs a label.",
+      field_exists: "Two fields have the same name.",
+      options_needed: "A choice field needs choices.",
+      unknown_type: "This property does not exist (any more).",
     },
     cardArea: "Area",
     cardTypes: "Only these properties (empty = all)",
@@ -133,6 +173,36 @@ const STRINGS = {
     no: "no",
     elements: "elements",
     list: "List of properties and values",
+    properties: "Properties",
+    propertiesHint: "Ticked ones are in use. Properties switched off keep their data but are not shown, read or passed on.",
+    builtin: "built in",
+    own: "own",
+    fieldsN: (n) => `${n} ${n === 1 ? "field" : "fields"}`,
+    elementsN: (n) => `${n} ${n === 1 ? "element" : "elements"}`,
+    addOwn: "Own property",
+    deleteType: "Delete this own property? Its elements stay stored but are no longer shown.",
+    windowDefaults: "Defaults for windows",
+    defaultGlazing: "Default glazing",
+    attributeFor: (label) => `Attribute for ${label.toLowerCase()}`,
+    attributeHint: "Name of the attribute at contacts and blinds (customize). Empty = do not read.",
+    reading: "Reading",
+    sourcesLabel: "Sources",
+    nameWords: "Own words removed from device names (comma separated)",
+    saved: "Saved.",
+    typeName: "Name",
+    cardinality: "How often per area",
+    scopes: "Possible scopes",
+    typeIcon: "Icon",
+    fieldsTitle: "Fields",
+    fieldLabel: "Label",
+    fieldKind: "Kind",
+    fieldRequired: "Required",
+    fieldUnit: "Unit",
+    fieldOptions: "Choices (comma separated)",
+    fieldDomains: "Domains of the entities (comma separated, e.g. sensor)",
+    addField: "Add field",
+    removeField: "Remove field",
+    newType: "New own property",
     ownHint: "Own property: names and units as in the list help other integrations.",
   },
 };
@@ -492,6 +562,22 @@ function openEditor(hass, element) {
   root.appendChild(editor);
 }
 
+const SHEET_CSS = `
+  .back { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 100; display: flex; justify-content: flex-end; }
+  .sheet { background: var(--card-background-color, #fff); width: min(480px, 100%); height: 100%; overflow-y: auto; box-sizing: border-box; padding: 16px 20px 24px; display: flex; flex-direction: column; gap: 12px; box-shadow: -2px 0 12px rgba(0,0,0,.2); }
+  .top { display: flex; align-items: center; gap: 8px; }
+  .top h2 { flex: 1; margin: 0; font-size: 20px; font-weight: 400; }
+  .icon { background: none; border: 0; color: inherit; min-width: 44px; min-height: 44px; border-radius: 22px; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  .error { color: var(--error-color); font-size: 14px; }
+  a { color: var(--primary-color); }
+`;
+
+function showSheet(element) {
+  const root = document.querySelector("home-assistant")?.shadowRoot || document.body;
+  root.appendChild(element);
+}
+
 /* The form of one element. */
 class RpEditor extends HTMLElement {
   constructor() {
@@ -647,6 +733,161 @@ class RpEditor extends HTMLElement {
   }
 }
 
+
+/* An own property type, or the defaults of windows. */
+class RpTypeEditor extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" });
+  }
+
+  async connectedCallback() {
+    const s = t(this.hass);
+    this.keyHandler = (event) => { if (event.key === "Escape") this.remove(); };
+    document.addEventListener("keydown", this.keyHandler);
+    const title = this.mode === "window" ? s.windowDefaults : (this.definition?.key ? this.definition.name : s.newType);
+    this.shadowRoot.innerHTML = `<style>${BASE_CSS}${SHEET_CSS}
+      .field { border: 1px solid var(--divider-color); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+      .field .btn { align-self: flex-end; }
+      h3 { margin: 8px 0 0; font-size: 16px; font-weight: 500; }
+    </style>
+    <div class="back"><div class="sheet" role="dialog" aria-label="${esc(title)}">
+      <div class="top"><h2>${esc(title)}</h2><button class="icon" data-action="close" aria-label="${esc(s.cancel)}">${icon(ICON_CLOSE)}</button></div>
+      <div class="head"></div>
+      <div class="fields"></div>
+      <div class="error" role="alert"></div>
+      ${this.mode === "window" ? "" : `<p class="muted">${esc(s.ownHint)} <a href="${LIST_URL}" target="_blank" rel="noopener noreferrer">${esc(s.list)} ↗</a></p>`}
+      <div class="actions">
+        <button class="btn primary" data-action="save">${esc(s.save)}</button>
+        <button class="btn plain" data-action="close">${esc(s.cancel)}</button>
+      </div>
+    </div></div>`;
+    this.shadowRoot.querySelector(".back").addEventListener("click", (event) => { if (event.target.classList.contains("back")) this.remove(); });
+    this.shadowRoot.querySelectorAll("[data-action]").forEach((node) => node.addEventListener("click", () => this.onAction(node.dataset.action)));
+    await loadForm();
+    if (this.mode === "window") this.renderWindow();
+    else this.renderType();
+  }
+
+  disconnectedCallback() {
+    document.removeEventListener("keydown", this.keyHandler);
+  }
+
+  form(schema, data, labels, helpers = {}) {
+    const form = document.createElement("ha-form");
+    form.hass = this.hass;
+    form.computeLabel = (item) => labels[item.name] || item.name;
+    form.computeHelper = (item) => helpers[item.name];
+    form.schema = schema;
+    form.data = data;
+    return form;
+  }
+
+  renderWindow() {
+    const s = t(this.hass);
+    const view = this.view;
+    const state = RpData.get(this.hass).state;
+    const windowType = state?.typeMap.window;
+    const fieldLabel = (key) => (windowType?.fields.find((f) => f.name === key)?.label || key).split(" (")[0];
+    const keys = Object.keys(view.settings.attribute_names);
+    this.values = { glazing: view.settings.glazing, ...Object.fromEntries(keys.map((k) => [`attr_${k}`, view.settings.attribute_names[k]])) };
+    const schema = [
+      { name: "glazing", required: true, selector: { select: { options: view.glazing, mode: "dropdown" } } },
+      ...keys.map((k) => ({ name: `attr_${k}`, selector: { text: {} } })),
+    ];
+    const labels = { glazing: s.defaultGlazing, ...Object.fromEntries(keys.map((k) => [`attr_${k}`, s.attributeFor(fieldLabel(k))])) };
+    const helpers = { [`attr_${keys[0]}`]: s.attributeHint };
+    const form = this.form(schema, this.values, labels, helpers);
+    form.addEventListener("value-changed", (event) => { this.values = event.detail.value; form.data = this.values; });
+    this.shadowRoot.querySelector(".head").appendChild(form);
+  }
+
+  renderType() {
+    const s = t(this.hass);
+    const view = this.view;
+    const d = this.definition || {};
+    this.values = { name: d.name || "", cardinality: d.cardinality || "multiple", scopes: d.scopes || ["room"], icon: d.icon || "mdi:tag-outline" };
+    this.fieldValues = (d.fields || []).map((f) => ({ ...f, options: (f.options || []).join(", "), domains: (f.domains || []).join(", ") }));
+    const head = this.form(
+      [
+        { name: "name", required: true, selector: { text: {} } },
+        { name: "cardinality", required: true, selector: { select: { options: view.cardinality, mode: "dropdown" } } },
+        { name: "scopes", required: true, selector: { select: { options: view.scopes, multiple: true, mode: "list" } } },
+        { name: "icon", selector: { icon: {} } },
+      ],
+      this.values,
+      { name: s.typeName, cardinality: s.cardinality, scopes: s.scopes, icon: s.typeIcon },
+    );
+    head.addEventListener("value-changed", (event) => { this.values = event.detail.value; head.data = this.values; });
+    this.shadowRoot.querySelector(".head").appendChild(head);
+    this.renderFields();
+  }
+
+  fieldSchema(field) {
+    const view = this.view;
+    const schema = [
+      { name: "label", required: true, selector: { text: {} } },
+      { name: "kind", required: true, selector: { select: { options: view.kinds, mode: "dropdown" } } },
+      { name: "required", selector: { boolean: {} } },
+    ];
+    if (field.kind === "number" || field.kind === "text") schema.push({ name: "unit", selector: { text: {} } });
+    if (field.kind === "select") schema.push({ name: "options", required: true, selector: { text: {} } });
+    if (field.kind === "entity" || field.kind === "entities") schema.push({ name: "domains", selector: { text: {} } });
+    return schema;
+  }
+
+  renderFields() {
+    const s = t(this.hass);
+    const box = this.shadowRoot.querySelector(".fields");
+    box.innerHTML = `<h3>${esc(s.fieldsTitle)}</h3>`;
+    const labels = { label: s.fieldLabel, kind: s.fieldKind, required: s.fieldRequired, unit: s.fieldUnit, options: s.fieldOptions, domains: s.fieldDomains };
+    this.fieldValues.forEach((field, index) => {
+      const wrap = document.createElement("div");
+      wrap.className = "field";
+      const form = this.form(this.fieldSchema(field), field, labels);
+      form.addEventListener("value-changed", (event) => {
+        const kindChanged = event.detail.value.kind !== this.fieldValues[index].kind;
+        this.fieldValues[index] = { ...this.fieldValues[index], ...event.detail.value };
+        form.data = this.fieldValues[index];
+        if (kindChanged) form.schema = this.fieldSchema(this.fieldValues[index]);
+      });
+      const remove = document.createElement("button");
+      remove.className = "btn plain";
+      remove.textContent = s.removeField;
+      remove.addEventListener("click", () => { this.fieldValues.splice(index, 1); this.renderFields(); });
+      wrap.append(form, remove);
+      box.appendChild(wrap);
+    });
+    const add = document.createElement("button");
+    add.className = "btn";
+    add.innerHTML = `${icon(ICON_PLUS)}${esc(s.addField)}`;
+    add.addEventListener("click", () => { this.fieldValues.push({ label: "", kind: "text", required: false }); this.renderFields(); });
+    box.appendChild(add);
+  }
+
+  async onAction(action) {
+    if (action === "close") return this.remove();
+    const s = t(this.hass);
+    const data = RpData.get(this.hass);
+    try {
+      if (this.mode === "window") {
+        const names = {};
+        for (const [key, value] of Object.entries(this.values)) if (key.startsWith("attr_")) names[key.slice(5)] = value || "";
+        await data.call("settings", { settings: { glazing: this.values.glazing, attribute_names: names }, language: this.hass.language });
+      } else {
+        const definition = { ...this.values, fields: this.fieldValues };
+        if (this.definition?.key) definition.key = this.definition.key;
+        await data.call("type_save", { definition, language: this.hass.language });
+      }
+      if (this.onSaved) this.onSaved();
+      await data.load(true);
+      this.remove();
+    } catch (err) {
+      this.shadowRoot.querySelector(".error").textContent = s.errors[err.code] || err.message || String(err);
+    }
+  }
+}
+
 /* The panel in the side bar. */
 class RoomPropertiesPanel extends HTMLElement {
   constructor() {
@@ -723,6 +964,12 @@ class RoomPropertiesPanel extends HTMLElement {
       .pair div { border: 1px dashed var(--divider-color); border-radius: 8px; padding: 6px 8px; font-size: 13px; }
       .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
       .toolbar h2 { margin: 0; font-size: 22px; font-weight: 400; flex: 1; }
+      .check { display: flex; align-items: center; gap: 12px; flex: 1 1 260px; min-height: 44px; cursor: pointer; }
+      .check input { width: 20px; height: 20px; accent-color: var(--primary-color); flex: none; }
+      .check .text { display: flex; flex-direction: column; gap: 2px; }
+      h3.sub { margin: 24px 0 4px; font-size: 16px; font-weight: 500; }
+      .actions { display: flex; gap: 12px; align-items: center; margin-top: 8px; }
+      main a { color: var(--primary-color); }
       select { font: inherit; min-height: 36px; border-radius: 6px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: inherit; padding: 0 8px; }
     </style>
     <header><span class="menu"></span><h1>${esc(s.title)}</h1>
@@ -783,6 +1030,8 @@ class RoomPropertiesPanel extends HTMLElement {
     html += `<button data-view="suggestions" aria-current="${this.view === "suggestions"}"><span>${esc(s.suggestions)}</span><span class="muted">${state?.suggestions || ""}</span></button>`;
     html += `<button data-view="incomplete" aria-current="${this.view === "incomplete"}"><span>${esc(s.incomplete)}</span><span class="${incomplete ? "warn" : "muted"}">${incomplete || ""}</span></button>`;
     html += `<button data-view="ignored" aria-current="${this.view === "ignored"}"><span>${esc(s.ignored)}</span></button>`;
+    html += `<div class="floor"></div>`;
+    html += `<button data-view="types" aria-current="${this.view === "types"}"><span>${esc(s.properties)}</span></button>`;
     html += `<a class="list" href="${LIST_URL}" target="_blank" rel="noopener noreferrer">${esc(s.list)} ↗</a>`;
     nav.innerHTML = html;
     nav.querySelectorAll("[data-area]").forEach((node) => node.addEventListener("click", () => this.go("room", node.dataset.area)));
@@ -803,6 +1052,7 @@ class RoomPropertiesPanel extends HTMLElement {
       options += option("suggestions", `${s.suggestions}${state?.suggestions ? ` (${state.suggestions})` : ""}`, this.view === "suggestions");
       options += option("incomplete", `${s.incomplete}${incomplete ? ` (${incomplete})` : ""}`, this.view === "incomplete");
       options += option("ignored", s.ignored, this.view === "ignored");
+      options += option("types", s.properties, this.view === "types");
       picker.innerHTML = options;
       picker.onchange = () => {
         const [view, area] = picker.value.split(":");
@@ -831,6 +1081,7 @@ class RoomPropertiesPanel extends HTMLElement {
     }
     this.room = null;
     if (this.view === "incomplete") return this.renderIncomplete(main);
+    if (this.view === "types") return this.renderTypes(main);
     if (!this.suggestions || this.loadedFor !== this.state?.suggestions) {
       this.loadedFor = this.state?.suggestions;
       try {
@@ -842,6 +1093,94 @@ class RoomPropertiesPanel extends HTMLElement {
     }
     if (this.view === "ignored") return this.renderIgnored(main);
     this.renderSuggestions(main);
+  }
+
+  async renderTypes(main) {
+    const s = t(this._hass);
+    const data = RpData.get(this._hass);
+    let view;
+    try {
+      view = await data.call("types", { language: this._hass.language });
+    } catch (err) {
+      main.innerHTML = `<p class="muted">${esc(s.loadError)}</p>`;
+      return;
+    }
+    if (this.view !== "types") return;
+    this.typesView = view;
+    let html = `<div class="toolbar"><h2>${esc(s.properties)}</h2><button class="btn primary" data-do="add">${icon(ICON_PLUS)}${esc(s.addOwn)}</button></div>`;
+    html += `<p class="muted">${esc(s.propertiesHint)} <a href="${LIST_URL}" target="_blank" rel="noopener noreferrer">${esc(s.list)} ↗</a></p>`;
+    for (const type of view.types) {
+      const facts = [type.builtin ? s.builtin : s.own, s.fieldsN(type.fields)];
+      if (type.elements) facts.push(s.elementsN(type.elements));
+      html += `<div class="item"><label class="check"><input type="checkbox" data-key="${esc(type.key)}" ${type.enabled ? "checked" : ""}>`;
+      html += `<span class="text"><span>${esc(type.label)}</span><span class="muted">${esc(facts.join(" · "))}</span></span></label>`;
+      if (type.key === "window") html += `<button class="btn" data-edit="window">${icon(ICON_EDIT)}${esc(s.windowDefaults)}</button>`;
+      if (!type.builtin) {
+        html += `<button class="btn" data-edit="${esc(type.key)}">${icon(ICON_EDIT)}${esc(s.edit)}</button>`;
+        html += `<button class="btn danger" data-delete="${esc(type.key)}">${esc(s.delete)}</button>`;
+      }
+      html += `</div>`;
+    }
+    html += `<h3 class="sub">${esc(s.reading)}</h3><div class="settings"></div>`;
+    html += `<div class="actions"><button class="btn" data-do="settings">${esc(s.save)}</button><span class="muted saved" role="status"></span></div>`;
+    html += `<p class="error warn" role="alert"></p>`;
+    main.innerHTML = html;
+    const fail = (err) => { main.querySelector(".error").textContent = s.errors[err.code] || err.message || String(err); };
+    main.querySelectorAll("[data-key]").forEach((box) => box.addEventListener("change", async () => {
+      try {
+        await data.call("type_enable", { key: box.dataset.key, enabled: box.checked, language: this._hass.language });
+        await data.load(true);
+      } catch (err) {
+        box.checked = !box.checked;
+        fail(err);
+      }
+    }));
+    const sheet = (mode, definition) => {
+      const editor = document.createElement("rp-type-editor");
+      editor.hass = this._hass;
+      editor.view = view;
+      editor.mode = mode;
+      editor.definition = definition;
+      editor.onSaved = () => { if (this.view === "types") this.renderTypes(main); };
+      showSheet(editor);
+    };
+    main.querySelector('[data-do="add"]').addEventListener("click", () => sheet("type", null));
+    main.querySelectorAll("[data-edit]").forEach((node) => node.addEventListener("click", () => {
+      const key = node.dataset.edit;
+      if (key === "window") sheet("window");
+      else sheet("type", view.types.find((x) => x.key === key).definition);
+    }));
+    main.querySelectorAll("[data-delete]").forEach((node) => node.addEventListener("click", async () => {
+      if (!window.confirm(s.deleteType)) return;
+      try {
+        await data.call("type_delete", { key: node.dataset.delete, language: this._hass.language });
+        await data.load(true);
+        this.renderTypes(main);
+      } catch (err) {
+        fail(err);
+      }
+    }));
+    // Reading: sources and name words
+    await loadForm();
+    let values = { sources: view.settings.sources, name_words: view.settings.name_words };
+    const form = document.createElement("ha-form");
+    form.hass = this._hass;
+    form.computeLabel = (item) => ({ sources: s.sourcesLabel, name_words: s.nameWords }[item.name]);
+    form.schema = [
+      { name: "sources", selector: { select: { options: view.sources, multiple: true, mode: "list" } } },
+      { name: "name_words", selector: { text: {} } },
+    ];
+    form.data = values;
+    form.addEventListener("value-changed", (event) => { values = event.detail.value; form.data = values; });
+    main.querySelector(".settings").appendChild(form);
+    main.querySelector('[data-do="settings"]').addEventListener("click", async () => {
+      try {
+        await data.call("settings", { settings: values, language: this._hass.language });
+        main.querySelector(".saved").textContent = s.saved;
+      } catch (err) {
+        fail(err);
+      }
+    });
   }
 
   renderIncomplete(main) {
@@ -1048,6 +1387,7 @@ class RoomPropertiesCardEditor extends HTMLElement {
 const ELEMENTS = [
   ["rp-room", RpRoom],
   ["rp-editor", RpEditor],
+  ["rp-type-editor", RpTypeEditor],
   ["room-properties-panel", RoomPropertiesPanel],
   ["room-properties-card", RoomPropertiesCard],
   ["room-properties-card-editor", RoomPropertiesCardEditor],

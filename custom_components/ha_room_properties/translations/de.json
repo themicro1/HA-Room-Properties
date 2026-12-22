@@ -9,7 +9,7 @@
           "enabled_types": "Eigenschaften in Gebrauch"
         },
         "data_description": {
-          "enabled_types": "Später in den Optionen änderbar, dort auch eigene Eigenschaften."
+          "enabled_types": "Später im Panel „Raumeigenschaften“ unter „Eigenschaften“ änderbar, dort auch eigene Eigenschaften."
         }
       }
     },
@@ -20,95 +20,11 @@
   "options": {
     "step": {
       "init": {
-        "title": "Raumeigenschaften",
-        "description": "Fenster, Heizungen, Lüftungen usw. pflegst du im Panel „Raumeigenschaften“ in der Seitenleiste oder mit der Raum-Karte im Dashboard. Hier legst du fest, welche Eigenschaften es gibt.",
-        "menu_options": {
-          "settings": "Einstellungen",
-          "types": "Eigenschaften"
-        }
-      },
-      "settings": {
-        "title": "Einstellungen",
-        "data": {
-          "glazing": "Standard-Verglasung",
-          "name_words": "Eigene Wörter, die aus Gerätenamen entfernt werden (Komma)",
-          "sources": "Quellen",
-          "attribute_azimuth": "Attribut für Richtung (0 = Nord, im Uhrzeigersinn)",
-          "attribute_tilt": "Attribut für Neigung gegen die Waagerechte (90 = senkrecht)",
-          "attribute_glazing": "Attribut für Verglasung",
-          "attribute_width_m": "Attribut für Breite",
-          "attribute_height_m": "Attribut für Höhe"
-        },
-        "data_description": {
-          "attribute_azimuth": "Name des Attributs an Kontakten und Rollläden (customize), leer = nicht lesen."
-        }
-      },
-      "types": {
-        "title": "Eigenschaften",
-        "menu_options": {
-          "types_enable": "An- und abwählen",
-          "type_add": "Eigene Eigenschaft anlegen",
-          "type_edit": "Eigene Eigenschaft ändern",
-          "type_remove": "Eigene Eigenschaft löschen"
-        }
-      },
-      "types_enable": {
-        "title": "Eigenschaften in Gebrauch",
-        "description": "Abgewählte Eigenschaften behalten ihre Daten, werden aber nicht mehr angezeigt, eingelesen oder weitergegeben.",
-        "data": {
-          "enabled_types": "Eigenschaften"
-        }
-      },
-      "type_add": {
-        "title": "Eigene Eigenschaft",
-        "description": "Vielleicht gibt es sie schon: [Liste der Eigenschaften und Werte]({list_url}).",
-        "data": {
-          "name": "Name",
-          "cardinality": "Wie oft je Bereich",
-          "scopes": "Mögliche Geltungsbereiche",
-          "icon": "Symbol",
-          "add_field": "Danach ein Feld hinzufügen"
-        }
-      },
-      "type_edit": {
-        "title": "Eigene Eigenschaft ändern",
-        "data": {
-          "type": "Eigenschaft",
-          "name": "Name",
-          "cardinality": "Wie oft je Bereich",
-          "scopes": "Mögliche Geltungsbereiche",
-          "icon": "Symbol",
-          "remove_fields": "Felder entfernen",
-          "add_field": "Danach ein Feld hinzufügen"
-        }
-      },
-      "type_field": {
-        "title": "Feld von {type}",
-        "description": "Gleiche Namen und Einheiten wie in der [Liste der Eigenschaften]({list_url}) helfen anderen Integrationen beim Finden.",
-        "data": {
-          "label": "Bezeichnung",
-          "kind": "Art",
-          "required": "Pflichtfeld",
-          "unit": "Einheit",
-          "options": "Auswahlwerte (Komma)",
-          "domains": "Domains der Entitäten (Komma, z. B. sensor)",
-          "add_field": "Danach noch ein Feld"
-        }
-      },
-      "type_remove": {
-        "title": "Eigene Eigenschaft löschen",
-        "description": "Die gespeicherten Elemente bleiben erhalten, werden aber nicht mehr angezeigt.",
-        "data": {
-          "type": "Eigenschaft"
-        }
+        "title": "Raumeigenschaften"
       }
     },
     "abort": {
-      "not_loaded": "Die Integration ist nicht geladen."
-    },
-    "error": {
-      "field_exists": "Dieses Feld gibt es schon.",
-      "options_needed": "Bitte Auswahlwerte angeben."
+      "use_panel": "Eigenschaften an- und abwählen, eigene anlegen, Vorgaben für Fenster und das Einlesen findest du im Panel „Raumeigenschaften“ in der Seitenleiste unter **[Eigenschaften]({panel})**."
     }
   },
   "issues": {

@@ -146,15 +146,15 @@ async def test_room_data_once_per_area(hass: HomeAssistant, areas, ws) -> None:
 async def test_own_type(hass: HomeAssistant, areas, ws) -> None:
     entry = await setup_entry(hass)
     result = await hass.config_entries.options.async_init(entry.entry_id)
-    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "types"})
-    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "type_add"})
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"name": "Rauchmelder", "cardinality": "multiple", "scopes": ["room"], "add_field": True}
+    # The options only point to the panel
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "use_panel"
+    assert result["description_placeholders"]["panel"] == "/room-properties?view=types"
+    await ws(
+        "panel/type_save",
+        definition={"name": "Rauchmelder", "cardinality": "multiple", "scopes": ["room"],
+                    "fields": [{"label": "Melder", "kind": "entity", "required": True, "domains": "binary_sensor"}]},
     )
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"label": "Melder", "kind": "entity", "required": True, "domains": "binary_sensor", "add_field": False}
-    )
-    assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     state, _ = await ws("panel/state")
     own = next(t for t in state["types"] if t["key"] == "custom_rauchmelder")
@@ -175,3 +175,49 @@ async def test_not_for_users(hass: HomeAssistant, areas, hass_ws_client, hass_ad
     await client.send_json({"id": 2, "type": f"{DOMAIN}/panel/save", "element_type": "window", "scope": "room", "values": {}})
     response = await client.receive_json()
     assert response["error"]["code"] == "unauthorized"
+
+
+async def test_manage_types_in_panel(hass: HomeAssistant, areas, ws) -> None:
+    entry = await _set_up(hass)
+    view, _ = await ws("panel/types", language="de")
+    window = next(t for t in view["types"] if t["key"] == "window")
+    assert window["enabled"] and window["builtin"] and window["label"] == "Fenster"
+    assert view["settings"]["glazing"] == "triple"
+    assert {"value": "triple", "label": "Dreifach-Wärmeschutz"} in view["glazing"]
+    # Switch off and on again
+    view, _ = await ws("panel/type_enable", key="window", enabled=False)
+    assert "window" not in entry.options["enabled_types"]
+    state, _ = await ws("panel/state")
+    assert "window" not in [t["key"] for t in state["types"]]
+    await ws("panel/type_enable", key="window", enabled=True)
+    assert "window" in entry.options["enabled_types"]
+    # Own type: add, change, errors, delete
+    _, error = await ws("panel/type_save", definition={"name": "Rauchmelder", "fields": [{"label": "Art", "kind": "select"}]})
+    assert error["code"] == "options_needed"
+    view, _ = await ws(
+        "panel/type_save",
+        definition={"name": "Rauchmelder", "scopes": ["room"], "fields": [
+            {"label": "Geprüft am", "kind": "text"}, {"label": "Melder", "kind": "entity", "domains": "binary_sensor"}]},
+    )
+    own = next(t for t in view["types"] if t["key"] == "custom_rauchmelder")
+    assert own["enabled"] and own["fields"] == 2
+    assert own["definition"]["fields"][1]["domains"] == ["binary_sensor"]
+    definition = {**own["definition"], "fields": own["definition"]["fields"][:1]}
+    view, _ = await ws("panel/type_save", definition=definition)
+    assert next(t for t in view["types"] if t["key"] == "custom_rauchmelder")["fields"] == 1
+    view, _ = await ws("panel/type_delete", key="custom_rauchmelder")
+    assert "custom_rauchmelder" not in [t["key"] for t in view["types"]]
+    _, error = await ws("panel/type_delete", key="window")
+    assert error["code"] == "unknown_type"
+    # Settings: window defaults and sources
+    view, _ = await ws("panel/settings", settings={"glazing": "double", "attribute_names": {"azimuth": "richtung"}})
+    assert entry.options["glazing"] == "double"
+    assert entry.options["attribute_names"]["azimuth"] == "richtung"
+    assert entry.options["attribute_names"]["tilt"] == "tilt"
+
+
+async def test_types_not_for_users(hass: HomeAssistant, areas, hass_ws_client, hass_read_only_access_token) -> None:
+    await _set_up(hass)
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    await client.send_json({"id": 1, "type": "ha_room_properties/panel/types"})
+    assert (await client.receive_json())["error"]["code"] == "unauthorized"

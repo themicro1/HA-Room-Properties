@@ -20,8 +20,14 @@ Update with the types and area ids concerned:
 
     async_dispatcher_connect(hass, api.SIGNAL_UPDATED, on_update)
 
-API_VERSION is raised only when a name changes meaning or goes away; a
-renamed field keeps its old name as an alias.
+Two versions: API_VERSION_CURRENT is raised for every new or changed
+function, also for optional extensions. API_VERSION_COMPATIBLE is raised only
+for breaking changes (something goes away or behaves differently). Compare
+both with the versions you were built for, see check_version():
+
+    match api.check_version(CURRENT, COMPATIBLE):
+        case "newer": warn (first start, then once a day), keep working
+        case "incompatible": warn as well and work with your stored values
 """
 
 from __future__ import annotations
@@ -31,7 +37,7 @@ from typing import Any
 
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 
-from .const import API_VERSION, SIGNAL_UPDATED
+from .const import API_VERSION_COMPATIBLE, API_VERSION_CURRENT, SIGNAL_UPDATED
 from .hub import Update
 from .sources import external as _external
 from .sources.external import SourceElement
@@ -39,13 +45,15 @@ from .query import UNKNOWN, Result, get_value, normalize, query, register_aliase
 from .views import hub_of, type_definition
 
 __all__ = [
-    "API_VERSION",
+    "API_VERSION_COMPATIBLE",
+    "API_VERSION_CURRENT",
     "SIGNAL_UPDATED",
     "UNKNOWN",
     "Result",
     "SourceElement",
     "Update",
     "async_query",
+    "check_version",
     "get_types",
     "get_value",
     "is_loaded",
@@ -98,7 +106,7 @@ def register_source(
 
     key: stable id of the source, usually the domain of the integration (no ":").
     get_elements: called on every scan (from the event loop) and returns
-    SourceElement items with field keys as values (see docs/PROPERTIES.md).
+    SourceElement items; type and values by name like query().
     Room Properties merges them like its own sources: new elements are
     suggested, missing values filled in, user values never changed. Call
     source_changed() when the elements change. Works before Room Properties is
@@ -111,3 +119,17 @@ def register_source(
 def source_changed(hass: HomeAssistant, key: str) -> None:
     """Tell Room Properties that the elements of a registered source changed."""
     _external.changed(hass, key)
+
+
+def check_version(built_for_current: int, built_for_compatible: int) -> str:
+    """Compare the versions a consumer was built for with these.
+
+    "ok": same current version.
+    "newer": the current version differs, the compatible one matches; warn, keep working.
+    "incompatible": the compatible version differs; warn and use stored values.
+    """
+    if built_for_compatible != API_VERSION_COMPATIBLE:
+        return "incompatible"
+    if built_for_current != API_VERSION_CURRENT:
+        return "newer"
+    return "ok"

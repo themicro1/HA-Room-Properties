@@ -74,7 +74,9 @@ async def test_websocket(hass: HomeAssistant, areas, ws) -> None:
 
 
 def test_only_query_is_public() -> None:
-    assert api.API_VERSION == 2
+    assert api.check_version(api.API_VERSION_CURRENT, api.API_VERSION_COMPATIBLE) == "ok"
+    assert api.check_version(api.API_VERSION_CURRENT - 1, api.API_VERSION_COMPATIBLE) == "newer"
+    assert api.check_version(api.API_VERSION_CURRENT, api.API_VERSION_COMPATIBLE - 1) == "incompatible"
     for old in ("get_windows", "get_shading", "get_climate", "get_ventilation", "get_elements", "Window"):
         assert not hasattr(api, old)
     assert all(hasattr(api, name) for name in api.__all__)

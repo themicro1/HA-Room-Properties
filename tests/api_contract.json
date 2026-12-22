@@ -1,0 +1,271 @@
+{
+ "current": 3,
+ "compatible": 2,
+ "python": {
+  "Result": "class(id: str, type: str, title: str, area_ids: tuple[str, ...], values: Mapping[str, Any], unknown: tuple[str, ...], missing: tuple[str, ...], resolved: Mapping[str, str])",
+  "SIGNAL_UPDATED": "'ha_room_properties_updated'",
+  "SourceElement": "class(key: str, type: str, area_ids: tuple[str, ...], name: str | None, values: Mapping[str, Any], scope: str, confidence: str, label: str, members: tuple[str, ...])",
+  "UNKNOWN": "_Unknown",
+  "Update": "class(types: frozenset[str], area_ids: frozenset[str])",
+  "async_query": {
+   "params": [
+    [
+     "hass",
+     "POSITIONAL_OR_KEYWORD",
+     false,
+     "HomeAssistant"
+    ],
+    [
+     "element_type",
+     "POSITIONAL_OR_KEYWORD",
+     true,
+     "str | None"
+    ],
+    [
+     "fields",
+     "POSITIONAL_OR_KEYWORD",
+     true,
+     "Iterable[str] | None"
+    ],
+    [
+     "area_id",
+     "KEYWORD_ONLY",
+     true,
+     "str | None"
+    ],
+    [
+     "element_id",
+     "KEYWORD_ONLY",
+     true,
+     "str | None"
+    ],
+    [
+     "include_shared",
+     "KEYWORD_ONLY",
+     true,
+     "bool"
+    ]
+   ],
+   "returns": "list[Result]"
+  },
+  "check_version": {
+   "params": [
+    [
+     "built_for_current",
+     "POSITIONAL_OR_KEYWORD",
+     false,
+     "int"
+    ],
+    [
+     "built_for_compatible",
+     "POSITIONAL_OR_KEYWORD",
+     false,
+     "int"
+    ]
+   ],
+   "returns": "str"
+  },
+  "get_types": {
+   "params": [
+    [
+     "hass",
+     "POSITIONAL_OR_KEYWORD",
+     false,
+     "HomeAssistant"
+    ]
+   ],
+   "returns": "list[dict[str, Any]]"
+  },
+  "get_value": {
+   "params": [
+    [
+     "hass",
+     "POSITIONAL_OR_KEYWORD",
+     false,
+     "HomeAssistant"
+    ],
+    [
+     "element_id",
+     "POSITIONAL_OR_KEYWORD",
+     false,
+     "str"
+    ],
+    [
+     "name",
+     "POSITIONAL_OR_KEYWORD",
+     false,
+     "str"
+    ]
+   ],
+   "returns": "Any"
+  },
+  "is_loaded": {
+   "params": [
+    [
+     "hass",
+     "POSITIONAL_OR_KEYWORD",
+     false,
+     "HomeAssistant"
+    ]
+   ],
+   "returns": "bool"
+  },
+  "normalize": {
+   "params": [
+    [
+     "name",
+     "POSITIONAL_OR_KEYWORD",
+     false,
+     "str"
+    ]
+   ],
+   "returns": "str"
+  },
+  "query": {
+   "params": [
+    [
+     "hass",
+     "POSITIONAL_OR_KEYWORD",
+     false,
+     "HomeAssistant"
+    ],
+    [
+     "element_type",
+     "POSITIONAL_OR_KEYWORD",
+     true,
+     "str | None"
+    ],
+    [
+     "fields",
+     "POSITIONAL_OR_KEYWORD",
+     true,
+     "Iterable[str] | None"
+    ],
+    [
+     "area_id",
+     "KEYWORD_ONLY",
+     true,
+     "str | None"
+    ],
+    [
+     "element_id",
+     "KEYWORD_ONLY",
+     true,
+     "str | None"
+    ],
+    [
+     "include_shared",
+     "KEYWORD_ONLY",
+     true,
+     "bool"
+    ]
+   ],
+   "returns": "list[Result]"
+  },
+  "register_aliases": {
+   "params": [
+    [
+     "hass",
+     "POSITIONAL_OR_KEYWORD",
+     false,
+     "HomeAssistant"
+    ],
+    [
+     "element_type",
+     "POSITIONAL_OR_KEYWORD",
+     false,
+     "str"
+    ],
+    [
+     "aliases",
+     "POSITIONAL_OR_KEYWORD",
+     false,
+     "Mapping[str, str]"
+    ],
+    [
+     "source",
+     "KEYWORD_ONLY",
+     true,
+     "str | None"
+    ]
+   ],
+   "returns": "None"
+  },
+  "register_source": {
+   "params": [
+    [
+     "hass",
+     "POSITIONAL_OR_KEYWORD",
+     false,
+     "HomeAssistant"
+    ],
+    [
+     "key",
+     "POSITIONAL_OR_KEYWORD",
+     false,
+     "str"
+    ],
+    [
+     "name",
+     "POSITIONAL_OR_KEYWORD",
+     false,
+     "str"
+    ],
+    [
+     "get_elements",
+     "POSITIONAL_OR_KEYWORD",
+     false,
+     "Callable[[HomeAssistant], list[SourceElement]]"
+    ]
+   ],
+   "returns": "CALLBACK_TYPE"
+  },
+  "resolve_type": {
+   "params": [
+    [
+     "hass",
+     "POSITIONAL_OR_KEYWORD",
+     false,
+     "HomeAssistant | None"
+    ],
+    [
+     "name",
+     "POSITIONAL_OR_KEYWORD",
+     false,
+     "str"
+    ]
+   ],
+   "returns": "str | None"
+  },
+  "source_changed": {
+   "params": [
+    [
+     "hass",
+     "POSITIONAL_OR_KEYWORD",
+     false,
+     "HomeAssistant"
+    ],
+    [
+     "key",
+     "POSITIONAL_OR_KEYWORD",
+     false,
+     "str"
+    ]
+   ],
+   "returns": "None"
+  }
+ },
+ "websocket": {
+  "ha_room_properties/aliases": [],
+  "ha_room_properties/query": [
+   "area_id",
+   "element_id",
+   "element_type",
+   "fields",
+   "include_shared"
+  ],
+  "ha_room_properties/subscribe": [],
+  "ha_room_properties/types": [],
+  "ha_room_properties/version": []
+ }
+}

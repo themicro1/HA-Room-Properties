@@ -28,11 +28,11 @@ Home Assistant kennt Bereiche, aber keine Fenster, keine Heizart und keine Lüft
 - **Eine Quelle.** Andere Integrationen lesen nur; eigene Elemente dürfen sie als Vorschläge anbieten. Raumeigenschaften liest fremde Einträge nur, um daraus zu übernehmen, und schreibt nie hinein.
 - **Nichts wird still überschrieben.** Was du eingegeben oder geändert hast, geht vor. Neue oder abweichende Werte aus einer Quelle kommen als Vorschlag.
 - **Jede Angabe kennt ihre Herkunft** (`user`, `import:<domain>`, `entity:<entity_id>`) und den Zeitpunkt ihrer letzten Änderung (UTC).
-- **Zentral definierte Eigenschaften.** Jede Art von Eigenschaft ist einmal beschrieben (Felder, Pflichtangaben, Vorgaben). Daraus entstehen Formulare, Rückfragen, Reparaturen und die Schnittstelle. Eigene Eigenschaften legst du in den Optionen an; schau vorher in die [Liste der Eigenschaften und Werte](docs/PROPERTIES.md), ob es sie schon gibt.
+- **Zentral definierte Eigenschaften.** Jede Art von Eigenschaft ist einmal beschrieben (Felder, Pflichtangaben, Vorgaben). Daraus entstehen Formulare, Rückfragen, Reparaturen und die Schnittstelle. Eigene Eigenschaften legst du im Panel unter **Eigenschaften** an; schau vorher in die [Liste der Eigenschaften und Werte](docs/PROPERTIES.md), ob es sie schon gibt.
 
 ## Eigenschaften
 
-Alle lassen sich in den Optionen unter **Eigenschaften → An- und abwählen** einzeln an- und abschalten. Abgeschaltete behalten ihre Daten.
+Im Panel unter **Eigenschaften** schaltest du jede mit einem Häkchen an oder ab, legst eigene an, änderst oder löschst sie. Dort stehen auch die Vorgaben für Fenster (Standard-Verglasung, Namen der customize-Attribute) und die Quellen. Abgeschaltete behalten ihre Daten. „Konfigurieren“ bei der Integration verweist nur noch dorthin.
 
 | Eigenschaft | Wichtige Felder |
 |---|---|
@@ -83,8 +83,8 @@ Welche Eigenschaften und Werte es gibt und was sie enthalten dürfen: **[Liste d
 |---|---|
 | **HA HMIP Thermostate** | Fenster aus `window_list` bzw. `window_directions`, Bereich des Raums (auch weitere Bereiche), Verglasung (`null` = Raum bzw. global), Kontakte, Fensterantriebe und Rollläden (als Behang mit Verweis auf die Fenster); je Raum ein Element Heizen/Kühlen aus Heizart, Kühlen und Heizungsgruppe |
 | **Entitäten je Bereich** | Kontakte (`binary_sensor` window/door/opening), Kombisensoren (z. B. Fenstergriff mit offen/gekippt/zu), Rollläden usw. (`cover` shutter/blind/shade/awning/curtain), Fensterantriebe (`cover` window). Kontakt und Rollladen desselben Fensters werden über ihre Namen zusammengefasst. Lüfter, Befeuchter und Thermostate nur als Vermutung. |
-| **customize-Attribute** | `azimuth`, `tilt`, `glazing`, `width`, `height` an Kontakten und Rollläden; Namen in den Optionen einstellbar |
-| **Angemeldete Integrationen** | Was andere Integrationen über `api.register_source()` anbieten, z. B. [Lüftungsknoten](https://github.com/themicro1/HA-Lueftungsknoten): je Knoten ein Element Lüftung mit Lüfter, Betriebsart und den Entitäten für Zustand, Stärke, Raumwerte, WRG und Störung. Neue Quellen sind eingeschaltet, bis du sie unter **Optionen → Einstellungen → Quellen** abschaltest. |
+| **customize-Attribute** | `azimuth`, `tilt`, `glazing`, `width`, `height` an Kontakten und Rollläden; Namen im Panel unter Eigenschaften → Vorgaben für Fenster einstellbar |
+| **Angemeldete Integrationen** | Was andere Integrationen über `api.register_source()` anbieten, z. B. [Lüftungsknoten](https://github.com/themicro1/HA-Lueftungsknoten): je Knoten ein Element Lüftung mit Lüfter, Betriebsart und den Entitäten für Zustand, Stärke, Raumwerte, WRG und Störung. Neue Quellen sind eingeschaltet, bis du sie im Panel bei den Einstellungen unter **Quellen** abschaltest. |
 
 Ändert sich eine Quelle, werden **nur leere Felder** und Werte **derselben Quelle** von selbst übernommen. Alles andere erscheint im Panel unter **Vorschläge** (und als Reparatur „N neue Vorschläge“). Gelöschte Elemente und ignorierte Vorschläge kommen auf die Ignorierliste und kommen nicht wieder; im Panel unter **Ignoriert** lassen sie sich wieder zulassen.
 
@@ -117,7 +117,7 @@ if api.is_loaded(hass):
 
 - Namen werden über eine **„auch genannt“-Tabelle** aufgelöst (Himmelsrichtung → `azimuth`, Aufzumelder → `contacts_open` …). Eigene Integrationen können eigene Namen anmelden. Ein umbenanntes Feld behält seinen alten Namen als Alias; Abfragen nach Namen bleiben so über Versionen gültig.
 - Änderungen: Dispatcher-Signal `api.SIGNAL_UPDATED` mit `Update(types, area_ids)`.
-- `api.API_VERSION` (jetzt 2) steigt nur, wenn ein Name seine Bedeutung ändert oder wegfällt. Die alten typisierten Funktionen (`get_windows()` usw.) und der WebSocket-Befehl `list` sind seit 0.2.0 weg.
+- Zwei Versionen: `api.API_VERSION_CURRENT` steigt bei jeder neuen oder geänderten Funktion, `api.API_VERSION_COMPATIBLE` nur bei Brüchen (etwas fällt weg oder verhält sich anders). Nutzer warnen bei abweichender current-Version (beim ersten Start, dann einmal täglich) und arbeiten bei abweichender compatible-Version zusätzlich mit ihren gespeicherten Werten weiter, statt auszufallen. `api.check_version()` hilft dabei; ein Test sorgt dafür, dass die Versionen bei Änderungen steigen. Die alten typisierten Funktionen (`get_windows()` usw.) und der WebSocket-Befehl `list` sind seit 0.2.0 weg.
 - WebSocket: `ha_room_properties/query` (nach Namen), `types`, `aliases`, `subscribe`.
 - Nutzer setzen `after_dependencies: ["ha_room_properties"]` in ihr Manifest, prüfen `is_loaded()` und kommen mit „unbekannt“ zurecht.
 
