@@ -57,8 +57,20 @@ def role_of(hass: HomeAssistant, entity_id: str, *, strict: bool = False) -> str
     if domain == "cover":
         if device_class == "window":
             return "actuators"
+        if device_class is None and _looks_like_fan(entity_name(hass, entity_id)):
+            # Fans are often wired to blind actuators; they are no shading
+            return None
         return "cover" if device_class in (*SHADING_CLASSES, None) else None
     return None
+
+
+# Words in the name of a cover without device class that make it a fan
+FAN_WORDS = ("lüfter", "luefter", "lufter", "ventilator", "lüftung", "lueftung", "fan")
+
+
+def _looks_like_fan(name: str) -> bool:
+    words = name.lower().replace("_", " ")
+    return any(word in words for word in FAN_WORDS)
 
 
 def area_of(hass: HomeAssistant, entity_id: str) -> str | None:

@@ -81,7 +81,7 @@ async def test_incomplete_repair(hass: HomeAssistant, areas) -> None:
     entry = await setup_entry(hass)
     add_element(entry, {**WINDOW, "id": "w2", "area_ids": [], "attributes": {"tilt": 90.0}})
     issue = ir.async_get(hass).async_get_issue(DOMAIN, "incomplete")
-    assert issue is not None and issue.learn_more_url == "/room-properties?view=incomplete"
+    assert issue is not None and issue.learn_more_url == "homeassistant://room-properties?view=incomplete"
     assert issue.translation_placeholders["count"] == "1"
     from custom_components.ha_room_properties.model import user_values
 

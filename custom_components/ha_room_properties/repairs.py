@@ -33,7 +33,7 @@ def async_update_issues(hass: HomeAssistant, hub: RoomProperties) -> None:
                 "count": str(len(incomplete)),
                 "elements": ", ".join(sorted(hub.title(e) for e in incomplete)[:5]),
             },
-            learn_more_url=f"/{PANEL_URL}?view=incomplete",
+            learn_more_url=f"homeassistant://{PANEL_URL}?view=incomplete",
         )
     if questions := hub.open_questions():
         wanted.add(ISSUE_SUGGESTIONS)
@@ -46,7 +46,7 @@ def async_update_issues(hass: HomeAssistant, hub: RoomProperties) -> None:
             severity=ir.IssueSeverity.WARNING,
             translation_key=ISSUE_SUGGESTIONS,
             translation_placeholders={"count": str(len(questions))},
-            learn_more_url=f"/{PANEL_URL}?view=suggestions",
+            learn_more_url=f"homeassistant://{PANEL_URL}?view=suggestions",
         )
     registry = ir.async_get(hass)
     for (domain, issue_id), _issue in list(registry.issues.items()):

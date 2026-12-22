@@ -20,7 +20,14 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from ..const import GLAZING
 from .base import CERTAIN, LIKELY, Candidate, FieldValue, SourceReader
-from .helpers import SHADING_KIND, area_name, area_of, device_class_of, role_of
+from .helpers import (
+    SHADING_KIND,
+    area_name,
+    area_of,
+    device_class_of,
+    entity_name,
+    role_of,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -201,7 +208,7 @@ class HmipReader(SourceReader):
                     origin=HMIP_DOMAIN,
                     values=values,
                     links={"window_ids": tuple(window_keys)},
-                    label=f"{place} · {entity_id}",
+                    label=f"{place} · {entity_name(hass, entity_id)}",
                 )
             )
         if climate := data.get("climate"):
@@ -219,7 +226,7 @@ class HmipReader(SourceReader):
                     type="climate",
                     origin=HMIP_DOMAIN,
                     values=values,
-                    label=f"{place} · {title}",
+                    label=place if title == place else f"{place} · {title}",
                     members=_members(data),
                 )
             )

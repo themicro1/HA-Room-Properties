@@ -222,3 +222,14 @@ async def test_wall_thermostat_of_a_room_is_no_heating(hass, areas) -> None:
     assert "entity:climate.bad_wandthermostat" not in keys
     # Another climate entity of an area stays a suggestion.
     assert "entity:climate.buero_klima" in keys
+
+
+async def test_fan_on_blind_actuator_is_no_shading(hass, areas) -> None:
+    from custom_components.ha_room_properties.sources.helpers import role_of
+
+    from .conftest import add_entity
+
+    add_entity(hass, "cover.kueche_luefter_steuerung", areas["Küche"], name="Küche Lüfter Steuerung")
+    add_entity(hass, "cover.kueche_rollladen", areas["Küche"], name="Küche Rollladen")
+    assert role_of(hass, "cover.kueche_luefter_steuerung") is None
+    assert role_of(hass, "cover.kueche_rollladen") == "cover"
