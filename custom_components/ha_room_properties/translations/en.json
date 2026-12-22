@@ -18,6 +18,11 @@
     }
   },
   "options": {
+    "step": {
+      "init": {
+        "title": "Room properties"
+      }
+    },
     "abort": {
       "use_panel": "Switching properties on and off, own properties, window defaults and reading are in the panel \"Room properties\" in the sidebar under **[Properties]({panel})**."
     }

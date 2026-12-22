@@ -18,6 +18,11 @@
     }
   },
   "options": {
+    "step": {
+      "init": {
+        "title": "Raumeigenschaften"
+      }
+    },
     "abort": {
       "use_panel": "Eigenschaften an- und abwählen, eigene anlegen, Vorgaben für Fenster und das Einlesen findest du im Panel „Raumeigenschaften“ in der Seitenleiste unter **[Eigenschaften]({panel})**."
     }
