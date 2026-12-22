@@ -114,6 +114,14 @@ Geltung / scopes: room, group, central · mehrere je Bereich / several per area
 | `phase` | Phase im Paar | Phase in the pair | Auswahl / choice |  | `a` (A), `b` (B) | phase, gruppe |
 | `fan_entity` | Entität des Lüfters | Entity of the fan | Entität / entity |  | Domains: fan, select, number, switch, climate | luefter, ventilator, fan, entity |
 | `mode_entity` | Entität für die Betriebsart | Entity for the mode | Entität / entity |  | Domains: select, input_select, fan | modus, betriebsart |
+| `state_entity` | Zustand (Entität) | State (entity) | Entität / entity |  | Domains: sensor, select, input_select | zustand, status, state |
+| `strength_entity` | Stärke (Entität) | Strength (entity) | Entität / entity |  | Domains: sensor, number | staerke, luefterstaerke, strength, speed |
+| `temperature_entity` | Raumtemperatur (Entität) | Room temperature (entity) | Entität / entity |  | Domains: sensor; device_class: temperature | raumtemperatur, temperatur, temperature, room_temperature |
+| `humidity_entity` | Raumluftfeuchte (Entität) | Room humidity (entity) | Entität / entity |  | Domains: sensor; device_class: humidity | raumfeuchte, luftfeuchte, feuchte, humidity, room_humidity |
+| `co2_entity` | CO₂ (Entität) | CO₂ (entity) | Entität / entity |  | Domains: sensor; device_class: carbon_dioxide | co2 |
+| `heat_recovery_entity` | Wärmerückgewinnung gemessen (Entität) | Heat recovery measured (entity) | Entität / entity |  | Domains: sensor | wrg_messung, wrg_gemessen, heat_recovery_measured |
+| `problem_entity` | Störung (Entität) | Fault (entity) | Entität / entity |  | Domains: binary_sensor | stoerung, fehler, luefterfehler, problem, fault |
+| `room_logic_entity` | Raumlogik (Entität) | Room logic (entity) | Entität / entity |  | Domains: sensor | raumlogik, room_logic |
 | `heat_recovery` | Wärmerückgewinnung | Heat recovery | ja/nein / yes/no |  |  | waermerueckgewinnung, wrg, hrv |
 | `heat_recovery_efficiency` | Rückwärmezahl | Heat recovery efficiency | Zahl / number | % 0…100 |  | wrg_grad, rueckwaermezahl, efficiency |
 | `moisture_recovery` | Feuchterückgewinnung | Moisture recovery | ja/nein / yes/no |  |  | feuchterueckgewinnung, erv |

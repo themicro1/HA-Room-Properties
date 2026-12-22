@@ -1,8 +1,8 @@
 # Room Properties (ha_room_properties)
 
-> Home Assistant custom integration that keeps room properties (windows, shading, heating/cooling, ventilation, room data, room connections, air treatment, user-defined properties) in one place. Other integrations read them; they never write.
+> Home Assistant custom integration that keeps room properties (windows, shading, heating/cooling, ventilation, room data, room connections, air treatment, user-defined properties) in one place. Other integrations read them and never write; they may offer their own elements as suggestions (`api.register_source()`).
 
-- [API for developers and AI agents](docs/API.md): Python API (`custom_components.ha_room_properties.api`: ask by name with `query()`), dispatcher signal, WebSocket commands, sensor per area, all fields and values.
+- [API for developers and AI agents](docs/API.md): Python API (`custom_components.ha_room_properties.api`: ask by name with `query()`, offer own elements with `register_source()`), dispatcher signal, WebSocket commands, sensor per area, all fields and values.
 - [Properties and values](docs/PROPERTIES.md): every type, field, unit, allowed value and alias ("also called"); ask by any of these names with `api.query()`; unknown names give `api.UNKNOWN`, never an error. Versions: `API_VERSION_CURRENT` (any change) and `API_VERSION_COMPATIBLE` (breaking only); consumers warn on a difference (first start, then daily) and fall back to stored values when compatible differs.
 - [README (English)](README.en.md)
 - [README (Deutsch)](README.md)

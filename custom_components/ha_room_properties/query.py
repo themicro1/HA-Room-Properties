@@ -131,6 +131,14 @@ FIELD_ALIASES: Final[dict[str, dict[str, tuple[str, ...]]]] = {
         "moisture_recovery": ("feuchterueckgewinnung", "erv"),
         "airflow_m3h": ("volumenstrom", "luftmenge", "airflow"),
         "airflow_max_m3h": ("max_volumenstrom", "max_airflow"),
+        "state_entity": ("zustand", "status", "state"),
+        "strength_entity": ("staerke", "luefterstaerke", "strength", "speed"),
+        "temperature_entity": ("raumtemperatur", "temperatur", "temperature", "room_temperature"),
+        "humidity_entity": ("raumfeuchte", "luftfeuchte", "feuchte", "humidity", "room_humidity"),
+        "co2_entity": ("co2",),
+        "heat_recovery_entity": ("wrg_messung", "wrg_gemessen", "heat_recovery_measured"),
+        "problem_entity": ("stoerung", "fehler", "luefterfehler", "problem", "fault"),
+        "room_logic_entity": ("raumlogik", "room_logic"),
     },
 }
 

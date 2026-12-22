@@ -17,6 +17,7 @@ from . import merge
 from .const import ATTR_AREA_IDS
 from .labels import TYPE_LABELS, language
 from .model import Element, utcnow, with_values
+from .sources import external
 from .sources.base import GUESS
 
 if TYPE_CHECKING:
@@ -50,9 +51,10 @@ def family(source_key: str) -> str:
     return source_key.split(":", 1)[0]
 
 
-def origins(element: Element) -> list[str]:
+def origins(element: Element, hub: RoomProperties | None = None) -> list[str]:
     """Return the names of the sources of an element."""
-    return sorted({SOURCE_NAMES.get(family(k), family(k)) for k in element.sources})
+    names = {**external.names(hub.hass), **SOURCE_NAMES} if hub is not None else SOURCE_NAMES
+    return sorted({names.get(family(k), family(k)) for k in element.sources})
 
 
 def details(hub: RoomProperties, element: Element) -> list[str]:
@@ -129,7 +131,7 @@ class Suggestions:
             "type_label": TYPE_LABELS[lang].get(element.type) or element.type,
             "title": self.title(element),
             "area_ids": list(element.area_ids),
-            "origins": origins(element),
+            "origins": origins(element, self.hub),
             "details": details(self.hub, element),
             "stored": element.id in self.hub.elements,
         }

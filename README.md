@@ -25,7 +25,7 @@ Home Assistant kennt Bereiche, aber keine Fenster, keine Heizart und keine Lüft
 
 ## Grundsätze
 
-- **Eine Quelle.** Andere Integrationen lesen nur. Raumeigenschaften liest fremde Einträge nur, um daraus zu übernehmen, und schreibt nie hinein.
+- **Eine Quelle.** Andere Integrationen lesen nur; eigene Elemente dürfen sie als Vorschläge anbieten. Raumeigenschaften liest fremde Einträge nur, um daraus zu übernehmen, und schreibt nie hinein.
 - **Nichts wird still überschrieben.** Was du eingegeben oder geändert hast, geht vor. Neue oder abweichende Werte aus einer Quelle kommen als Vorschlag.
 - **Jede Angabe kennt ihre Herkunft** (`user`, `import:<domain>`, `entity:<entity_id>`) und den Zeitpunkt ihrer letzten Änderung (UTC).
 - **Zentral definierte Eigenschaften.** Jede Art von Eigenschaft ist einmal beschrieben (Felder, Pflichtangaben, Vorgaben). Daraus entstehen Formulare, Rückfragen, Reparaturen und die Schnittstelle. Eigene Eigenschaften legst du im Panel unter **Eigenschaften** an; schau vorher in die [Liste der Eigenschaften und Werte](docs/PROPERTIES.md), ob es sie schon gibt.
@@ -41,7 +41,7 @@ Die **Quellen** stellst du beim Einrichten ein und später bei der Integration u
 | **Fenster** (mehrfach je Bereich) | Art (Fenster, Fenster-/Balkontür, Dachfenster), Richtung, Neigung, Öffnungsart (Öffnen, Kippen, beides, schiebend, fest), Verglasung oder eigener U-/g-Wert, Größe, Brüstungshöhe, Rahmenanteil, „Sonne erreicht das Fenster“, Sensoren nach Rolle (offen allgemein, Flügel offen, Flügel gekippt, Kombisensor), Fensterantriebe |
 | **Behang** | Art (Rollladen, Jalousie, Raffstore, Rollo, Plissee, Markise, Senkrechtmarkise, Vorhang, Klappladen), Montage, Entität, **Fenster dahinter (eins oder mehrere)**, Abminderungsfaktor Fc |
 | **Heizen/Kühlen** | Wärmeübergabe (Fußboden, Heizkörper, Decke, Wand, Infrarot, Gebläsekonvektor, Klima-Innengerät, Luft, Ofen), Erzeuger, Funktion (heizen, kühlen, beides), Thermostat, Betriebsart-Entität, Trägheit, Leistung |
-| **Lüftung** | System (zentral, dezentral reversierend im Paar, dezentral durchlaufend, Abluft, Zuluft), Rolle der Luft im Raum, Phase im Paar, Lüfter-Entität, Wärme- und Feuchterückgewinnung, Volumenstrom |
+| **Lüftung** | System (zentral, dezentral reversierend im Paar, dezentral durchlaufend, Abluft, Zuluft), Rolle der Luft im Raum, Phase im Paar, Lüfter-Entität, Wärme- und Feuchterückgewinnung, Volumenstrom; wo das Gerät Zustand, Stärke, Raumtemperatur, Raumfeuchte, CO₂, gemessene WRG, Störung und Raumlogik zeigt |
 | **Raumdaten** (einmal je Bereich) | Nutzung, Grundfläche, Raumhöhe, beheizt/temperiert/unbeheizt |
 | **Raumverbindung** | verbindet zwei oder mehr Bereiche: offen (ein Luftraum, z. B. Küche–Essen–Wohnen), Tür, Überströmöffnung; optional Türkontakte |
 | **Luftbehandlung** | Entfeuchter, Befeuchter, Luftreiniger mit Entität und Leistung |
@@ -86,10 +86,11 @@ Welche Eigenschaften und Werte es gibt und was sie enthalten dürfen: **[Liste d
 | **HA HMIP Thermostate** | Fenster aus `window_list` bzw. `window_directions`, Bereich des Raums (auch weitere Bereiche), Verglasung (`null` = Raum bzw. global), Kontakte, Fensterantriebe und Rollläden (als Behang mit Verweis auf die Fenster); je Raum ein Element Heizen/Kühlen aus Heizart, Kühlen und Heizungsgruppe |
 | **Entitäten je Bereich** | Kontakte (`binary_sensor` window/door/opening), Kombisensoren (z. B. Fenstergriff mit offen/gekippt/zu), Rollläden usw. (`cover` shutter/blind/shade/awning/curtain), Fensterantriebe (`cover` window). Kontakt und Rollladen desselben Fensters werden über ihre Namen zusammengefasst. Lüfter, Befeuchter und Thermostate nur als Vermutung. |
 | **customize-Attribute** | `azimuth`, `tilt`, `glazing`, `width`, `height` an Kontakten und Rollläden; Namen bei der Integration unter Konfigurieren → Attributnamen einstellbar |
+| **Angemeldete Integrationen** | Was andere Integrationen über `api.register_source()` anbieten, z. B. [Lüftungsknoten](https://github.com/themicro1/HA-Lueftungsknoten): je Knoten ein Element Lüftung mit Lüfter, Betriebsart und den Entitäten für Zustand, Stärke, Raumwerte, WRG und Störung. Neue Quellen sind eingeschaltet, bis du sie bei der Integration unter **Konfigurieren** abschaltest. |
 
 Die Quellen werden laufend gelesen, nicht nur beim Einrichten. **Neue Elemente** aus Integrationen mit eigenen Räumen (HA HMIP Thermostate) werden direkt übernommen, wenn sie genau einem Bereich zugeordnet sind und nicht doppelt sein können (abschaltbar: „Eindeutiges ohne Nachfrage übernehmen“). Bei bestehenden Elementen werden **nur leere Felder** und Werte **derselben Quelle** von selbst übernommen. Alles andere erscheint im Panel unter **Vorschläge** (und als Reparatur „N neue Vorschläge“). Gelöschte Elemente und ignorierte Vorschläge kommen auf die Ignorierliste und kommen nicht wieder; im Panel unter **Ignoriert** lassen sie sich wieder zulassen.
 
-Grundriss-Integrationen sind noch nicht angebunden. Wie ein Leser dafür aussieht, steht in `custom_components/ha_room_properties/sources/base.py`.
+Grundriss-Integrationen sind noch nicht angebunden. Andere Integrationen melden ihre Elemente selbst an (`api.register_source()`, siehe [docs/API.md](docs/API.md#offering-elements-register_source)); wie ein eingebauter Leser aussieht, steht in `custom_components/ha_room_properties/sources/base.py`.
 
 ## Sensor je Bereich
 

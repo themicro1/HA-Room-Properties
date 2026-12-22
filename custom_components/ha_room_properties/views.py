@@ -185,9 +185,32 @@ class Ventilation:
     complete: bool
     changed: str | None
 
+    # Where the unit shows what it does and measures (0.2.0)
+    state_entity: str | None = None
+    strength_entity: str | None = None
+    temperature_entity: str | None = None
+    humidity_entity: str | None = None
+    co2_entity: str | None = None
+    heat_recovery_entity: str | None = None
+    problem_entity: str | None = None
+    room_logic_entity: str | None = None
+
     def as_dict(self) -> dict[str, Any]:
         """Return as plain data."""
         return asdict(self)
+
+
+# Fields of Ventilation that name the entity of one property of the unit
+VENTILATION_ENTITY_FIELDS = (
+    "state_entity",
+    "strength_entity",
+    "temperature_entity",
+    "humidity_entity",
+    "co2_entity",
+    "heat_recovery_entity",
+    "problem_entity",
+    "room_logic_entity",
+)
 
 
 def hub_of(hass: HomeAssistant) -> RoomProperties | None:
@@ -354,6 +377,7 @@ def _ventilation(hub: RoomProperties, element: StoredElement) -> Ventilation:
         notes=element.notes,
         complete=not hub.missing(element),
         changed=element.changed,
+        **{key: values.get(key) for key in VENTILATION_ENTITY_FIELDS},
     )
 
 

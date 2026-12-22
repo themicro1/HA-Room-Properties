@@ -26,7 +26,9 @@ unsub = api.async_subscribe(hass, on_update, types=["window"])  # only window ch
 - **Read only.** Never write into the config entry or the storage
   (`.storage/ha_room_properties.<entry_id>`) of `ha_room_properties`. Users
   change data in its panel or room card; sources are read by the integration
-  itself.
+  itself. An integration that knows elements itself may **offer** them with
+  `register_source()`; Room Properties merges them, you never write
+  directly (see [Offering elements](#offering-elements-register_source)).
 - **Ask by name, expect "unknown".** Names you ask for are resolved through
   the "also called" table; a name nobody knows gives `api.UNKNOWN` (falsy),
   an unknown type or element an empty result. Nothing raises. Your code must
@@ -83,6 +85,8 @@ skip or handle them, e.g. a window without `azimuth`.
 | `normalize(name)` | a name as it is compared |
 | `check_version(current, compatible)` | `"ok"`, `"newer"` or `"incompatible"`, see [Versions](#versions) |
 | `get_types(hass)` | the enabled types with their fields (names, kinds, units, options) |
+| `register_source(hass, key, name, get_elements)` | offer your own elements, see [Offering elements](#offering-elements-register_source); returns the unregister callable |
+| `source_changed(hass, key)` | tell Room Properties that your elements changed |
 
 `query`, `get_value`, `get_types` and `is_loaded` are `@callback` (call from
 the event loop, no `await`). When not loaded, `query` returns `[]` and
@@ -162,6 +166,14 @@ phase opposite), `fan_entity`, `mode_entity`, `heat_recovery`,
 `heat_recovery_efficiency` (%), `moisture_recovery`, `airflow_m3h`,
 `airflow_max_m3h`, `notes`, `complete`, `changed`.
 
+Where the unit shows what it does and measures (entity ids, all optional):
+`state_entity` (Zustand: what runs now), `strength_entity` (Stärke: current
+strength, %), `temperature_entity` and `humidity_entity` (Raumtemperatur,
+Raumfeuchte: room values the unit measures), `co2_entity`,
+`heat_recovery_entity` (measured heat recovery, %), `problem_entity`
+(Störung: `binary_sensor`, on = fault), `room_logic_entity` (Raumlogik: what
+the unit's own room automation does).
+
 ### Other and own types
 
 `id`, `type`, `scope`, `area_ids`, `floor_ids`, `parent_id`, `name`, `title`,
@@ -206,6 +218,50 @@ removed, and fall back to your own data then.
    Never overwrite silently.
 
 
+
+## Offering elements (`register_source`)
+
+An integration that knows elements of rooms (e.g. ventilation units it
+controls) offers them instead of writing anything:
+
+```python
+from custom_components.ha_room_properties import api
+
+def elements(hass) -> list[api.SourceElement]:
+    return [
+        api.SourceElement(
+            key="90:64:9b:00:00:01",            # stable within your source
+            type="ventilation",
+            area_ids=("bath",),
+            name="Bath fan",
+            values={"system": "decentral_pushpull", "fan_entity": "fan.bath",
+                    "humidity_entity": "sensor.bath_humidity"},
+            members=("fan.bath",),               # parts: no elements of their own
+        )
+    ]
+
+remove = api.register_source(hass, "my_domain", "My integration", elements)
+entry.async_on_unload(remove)
+api.source_changed(hass, "my_domain")          # after your data changed
+```
+
+- `key` of the source: usually your domain, without `:`. Each element's source
+  key becomes `<source>:<element key>`.
+- `type` and the names in `values` are resolved like the names of `query()`:
+  API name, "also called" name or a name added with `register_aliases()`
+  (`"Lüftung"`, `{"Raumfeuchte": …}` work). Names nobody knows and unknown
+  types are dropped silently (debug log). `None` = not known.
+- Merged like the built-in sources: a clear new element (`certain`, exactly
+  one area, no possible duplicate) is **taken directly** while the user's
+  setting "Take clear findings without asking" is on (default); otherwise it
+  is a **suggestion** the user takes in the panel. An element with the same identity (e.g. the same
+  `fan_entity`) is linked and its empty fields are filled; values the user
+  entered are never changed.
+- `confidence`: `certain` (default), `likely` or `guess`.
+- Works before Room Properties is set up. `get_elements` is called from the
+  event loop on every scan; keep it fast and do not raise.
+- Sources registered later are on until the user switches them off at the
+  integration under Configure → Sources.
 
 ## Versions
 
@@ -254,6 +310,10 @@ def windows(hass):
 `api.check_version(current, compatible)` returns `"ok"`, `"newer"` or
 `"incompatible"`. Every WebSocket result carries `api_version` (current) and
 `api_compatible`; `ha_room_properties/version` returns both.
+
+History: current 2 / compatible 2: query by name. Current 3: `register_source()`,
+`source_changed()`, `SourceElement` and the entity fields of `ventilation`
+(`state_entity` … `room_logic_entity`); nothing breaking, compatible stays 2.
 
 The rules are checked by a test: `tests/api_contract.json` records the public
 functions and WebSocket commands. A change without raising the right version
@@ -366,6 +426,14 @@ Cardinality: `multiple` per area · scopes: `room`, `group`, `central`
 | `phase` | select | `a`, `b` | no |  |
 | `fan_entity` | entity | domains: fan, select, number, switch, climate | no |  |
 | `mode_entity` | entity | domains: select, input_select, fan | no |  |
+| `state_entity` | entity | domains: sensor, select, input_select | no |  |
+| `strength_entity` | entity | domains: sensor, number | no |  |
+| `temperature_entity` | entity | domains: sensor (temperature) | no |  |
+| `humidity_entity` | entity | domains: sensor (humidity) | no |  |
+| `co2_entity` | entity | domains: sensor (carbon_dioxide) | no |  |
+| `heat_recovery_entity` | entity | domains: sensor | no |  |
+| `problem_entity` | entity | domains: binary_sensor | no |  |
+| `room_logic_entity` | entity | domains: sensor | no |  |
 | `heat_recovery` | bool |  | no |  |
 | `heat_recovery_efficiency` | number | % | no |  |
 | `moisture_recovery` | bool |  | no |  |

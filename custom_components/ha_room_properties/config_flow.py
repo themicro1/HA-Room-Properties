@@ -28,6 +28,7 @@ from .const import (
     CONF_GLAZING,
     CONF_NAME_WORDS,
     CONF_SOURCES,
+    CONF_SOURCES_OFFERED,
     DEFAULT_ATTRIBUTE_NAMES,
     DEFAULT_GLAZING,
     DOMAIN,
@@ -43,7 +44,7 @@ from .property_types import (
     BUILTIN_TYPES,
     all_types,
 )
-from .sources import READERS
+from .sources import all_readers, external, is_enabled
 from .sources.base import GUESS
 from .sources.hmip import HMIP_DOMAIN
 from .suggestions import draft_hub
@@ -88,7 +89,7 @@ def overview(hub: Any, plan: merge.Plan) -> dict[str, str]:
     for key in plan.drafts:
         if plan.confidence.get(key) != GUESS:
             origins.update(plan.origins.get(key, set()))
-    names = {HMIP_DOMAIN: "HA HMIP Thermostate", "entities": "Home Assistant"}
+    names = {HMIP_DOMAIN: "HA HMIP Thermostate", "entities": "Home Assistant", **external.names(hub.hass)}
     kinds = Counter(TYPE_LABELS[lang].get(d.type, d.type) for d in drafts)
     return {
         # Kept for texts of older versions still cached in a browser
@@ -101,14 +102,17 @@ def overview(hub: Any, plan: merge.Plan) -> dict[str, str]:
     }
 
 
-def _sources_schema(options: dict[str, Any]) -> dict[Any, Any]:
+def _sources_schema(hass: Any, options: dict[str, Any]) -> dict[Any, Any]:
     """Return the fields of the sources: the same in setup and options."""
     names = {**DEFAULT_ATTRIBUTE_NAMES, **(options.get(CONF_ATTRIBUTE_NAMES) or {})}
     text = sel.TextSelector()
+    keys = [r.key for r in all_readers(hass)]
+    # Registered sources bring their own name; built-in ones are translated
+    labels = external.names(hass)
     return {
-        vol.Required(CONF_SOURCES, default=list(options.get(CONF_SOURCES, [r.key for r in READERS]))): sel.SelectSelector(
+        vol.Required(CONF_SOURCES, default=[k for k in keys if is_enabled(k, options)]): sel.SelectSelector(
             sel.SelectSelectorConfig(
-                options=[r.key for r in READERS],
+                options=[sel.SelectOptionDict(value=k, label=labels.get(k, k)) for k in keys],
                 multiple=True,
                 translation_key="sources",
                 mode=sel.SelectSelectorMode.LIST,
@@ -128,11 +132,13 @@ def _sources_schema(options: dict[str, Any]) -> dict[Any, Any]:
     }
 
 
-def _sources_options(user_input: dict[str, Any]) -> dict[str, Any]:
+def _sources_options(hass: Any, user_input: dict[str, Any]) -> dict[str, Any]:
     """Return the options of the sources from a form."""
     attributes = user_input.get(SECTION_ATTRIBUTES) or {}
     return {
         CONF_SOURCES: list(user_input.get(CONF_SOURCES) or []),
+        # Sources registered later are on until switched off here
+        CONF_SOURCES_OFFERED: [r.key for r in all_readers(hass)],
         CONF_AUTO_ADD: bool(user_input.get(CONF_AUTO_ADD, True)),
         CONF_NAME_WORDS: str(user_input.get(CONF_NAME_WORDS) or "").strip(),
         # An empty name: this value is not read
@@ -164,7 +170,7 @@ class RoomPropertiesConfigFlow(ConfigFlow, domain=DOMAIN):
                 CONF_GLAZING: user_input.get(CONF_GLAZING, DEFAULT_GLAZING),
                 CONF_ENABLED_TYPES: list(user_input.get(CONF_ENABLED_TYPES, list(BUILTIN_TYPES))),
                 CONF_CUSTOM_TYPES: [],
-                **_sources_options(user_input),
+                **_sources_options(self.hass, user_input),
             }
             return self.async_create_entry(
                 title=NAME if lang == "en" else "Raumeigenschaften", data={}, options=options
@@ -179,7 +185,7 @@ class RoomPropertiesConfigFlow(ConfigFlow, domain=DOMAIN):
                     vol.Required(
                         CONF_ENABLED_TYPES, default=list(BUILTIN_TYPES)
                     ): _type_choice({}, lang),
-                    **_sources_schema({}),
+                    **_sources_schema(self.hass, {}),
                 }
             ),
             description_placeholders=overview(hub, hub.make_plan()),
@@ -192,9 +198,9 @@ class RoomPropertiesOptionsFlow(OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Change the sources."""
         if user_input is not None:
-            return self.async_create_entry(data={**self.config_entry.options, **_sources_options(user_input)})
+            return self.async_create_entry(data={**self.config_entry.options, **_sources_options(self.hass, user_input)})
         return self.async_show_form(
             step_id="init",
-            data_schema=vol.Schema(_sources_schema(dict(self.config_entry.options))),
+            data_schema=vol.Schema(_sources_schema(self.hass, dict(self.config_entry.options))),
             description_placeholders={"panel": f"/{PANEL_URL}?view=types"},
         )

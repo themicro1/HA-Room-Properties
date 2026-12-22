@@ -40,6 +40,8 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from .const import API_VERSION_COMPATIBLE, API_VERSION_CURRENT, SIGNAL_UPDATED
 from .hub import Update
+from .sources import external as _external
+from .sources.external import SourceElement
 from .query import (
     UNKNOWN,
     Result,
@@ -57,6 +59,7 @@ __all__ = [
     "SIGNAL_UPDATED",
     "UNKNOWN",
     "Result",
+    "SourceElement",
     "Update",
     "async_query",
     "async_subscribe",
@@ -67,7 +70,9 @@ __all__ = [
     "normalize",
     "query",
     "register_aliases",
+    "register_source",
     "resolve_type",
+    "source_changed",
 ]
 
 
@@ -98,6 +103,34 @@ async def async_query(
     return query(
         hass, element_type, fields, area_id=area_id, element_id=element_id, include_shared=include_shared
     )
+
+
+@callback
+def register_source(
+    hass: HomeAssistant,
+    key: str,
+    name: str,
+    get_elements: Callable[[HomeAssistant], list[SourceElement]],
+) -> CALLBACK_TYPE:
+    """Offer elements another integration knows about; returns the unregister callable.
+
+    key: stable id of the source, usually the domain of the integration (no ":").
+    get_elements: called on every scan (from the event loop) and returns
+    SourceElement items; type and values by name like query().
+    Room Properties merges them like its own sources: clear new elements
+    (one area, no possible duplicate) are taken when the user allows it
+    ("auto_add", on by default), others are suggested; missing values are
+    filled in, user values never changed. Call
+    source_changed() when the elements change. Works before Room Properties is
+    set up; unregister when your config entry unloads.
+    """
+    return _external.register(hass, key, name, get_elements)
+
+
+@callback
+def source_changed(hass: HomeAssistant, key: str) -> None:
+    """Tell Room Properties that the elements of a registered source changed."""
+    _external.changed(hass, key)
 
 
 def check_version(built_for_current: int, built_for_compatible: int) -> str:

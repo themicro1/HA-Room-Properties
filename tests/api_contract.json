@@ -4,6 +4,7 @@
  "python": {
   "Result": "class(id: str, type: str, title: str, area_ids: tuple[str, ...], values: Mapping[str, Any], unknown: tuple[str, ...], missing: tuple[str, ...], resolved: Mapping[str, str])",
   "SIGNAL_UPDATED": "'ha_room_properties_updated'",
+  "SourceElement": "class(key: str, type: str, area_ids: tuple[str, ...], name: str | None, values: Mapping[str, Any], scope: str, confidence: str, label: str, members: tuple[str, ...])",
   "UNKNOWN": "_Unknown",
   "Update": "class(types: frozenset[str], area_ids: frozenset[str])",
   "async_query": {
@@ -213,6 +214,35 @@
    ],
    "returns": "None"
   },
+  "register_source": {
+   "params": [
+    [
+     "hass",
+     "POSITIONAL_OR_KEYWORD",
+     false,
+     "HomeAssistant"
+    ],
+    [
+     "key",
+     "POSITIONAL_OR_KEYWORD",
+     false,
+     "str"
+    ],
+    [
+     "name",
+     "POSITIONAL_OR_KEYWORD",
+     false,
+     "str"
+    ],
+    [
+     "get_elements",
+     "POSITIONAL_OR_KEYWORD",
+     false,
+     "Callable[[HomeAssistant], list[SourceElement]]"
+    ]
+   ],
+   "returns": "CALLBACK_TYPE"
+  },
   "resolve_type": {
    "params": [
     [
@@ -229,6 +259,23 @@
     ]
    ],
    "returns": "str | None"
+  },
+  "source_changed": {
+   "params": [
+    [
+     "hass",
+     "POSITIONAL_OR_KEYWORD",
+     false,
+     "HomeAssistant"
+    ],
+    [
+     "key",
+     "POSITIONAL_OR_KEYWORD",
+     false,
+     "str"
+    ]
+   ],
+   "returns": "None"
   }
  },
  "websocket": {

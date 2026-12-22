@@ -268,6 +268,14 @@
     },
     "field": {
       "options": {
+        "state_entity": "Zustand (Entität)",
+        "strength_entity": "Stärke (Entität)",
+        "temperature_entity": "Raumtemperatur (Entität)",
+        "humidity_entity": "Raumluftfeuchte (Entität)",
+        "co2_entity": "CO₂ (Entität)",
+        "heat_recovery_entity": "Wärmerückgewinnung gemessen (Entität)",
+        "problem_entity": "Störung (Entität)",
+        "room_logic_entity": "Raumlogik (Entität)",
         "name": "Name",
         "area": "Bereich",
         "areas": "Bereiche",

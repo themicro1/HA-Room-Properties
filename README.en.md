@@ -19,7 +19,7 @@ Home Assistant knows areas, but no windows, no kind of heating and no ventilatio
 
 ## Principles
 
-- **One source.** Other integrations only read. Room Properties reads entries of other integrations only to take values over, and never writes into them.
+- **One source.** Other integrations only read; they may offer their own elements as suggestions. Room Properties reads entries of other integrations only to take values over, and never writes into them.
 - **Nothing is overwritten silently.** What you entered or changed comes first. New or different values of a source come as suggestions.
 - **Every value knows its source** (`user`, `import:<domain>`, `entity:<entity_id>`) and when it last changed (UTC).
 - **Centrally defined properties.** Each kind of property is described once (fields, required values, defaults). Forms, questions, repairs and the interface are made from that. Own properties are defined in the panel under **Properties**; check the [list of properties and values](docs/PROPERTIES.md) first whether it exists.
@@ -80,10 +80,11 @@ Which properties and values exist and what they may hold: **[list of properties 
 | **HA HMIP Thermostate** | windows from `window_list` or `window_directions`, area of the room (also more areas), glazing (`null` = room or global), contacts, window openers and blinds (as shading pointing to the windows); per room one heating/cooling element from heating type, cooling and heating group |
 | **Entities per area** | contacts (`binary_sensor` window/door/opening), combined sensors (e.g. a window handle with open/tilted/closed), blinds (`cover` shutter/blind/shade/awning/curtain), window openers (`cover` window). Contact and blind of the same window are joined by their names. Fans, humidifiers and thermostats only as guesses. |
 | **customize attributes** | `azimuth`, `tilt`, `glazing`, `width`, `height` at contacts and blinds; names can be set at the integration under Configure → Attribute names |
+| **Registered integrations** | What other integrations offer through `api.register_source()`, e.g. [Lüftungsknoten](https://github.com/themicro1/HA-Lueftungsknoten): one ventilation element per node with fan, operating mode and the entities for state, strength, room values, heat recovery and fault. New sources are on until you switch them off at the integration under **Configure**. |
 
 When a source changes, **only empty fields** and values of **the same source** are taken over by themselves. Everything else shows up in the panel under **Suggestions** (and as the repair "N new suggestions"). Deleted elements and ignored suggestions go onto the ignore list and do not come back; the panel's **Ignored** view allows them again.
 
-Floor plan integrations are not read yet. How a reader for one looks is described in `custom_components/ha_room_properties/sources/base.py`.
+Floor plan integrations are not read yet. Other integrations register their elements themselves (`api.register_source()`, see [docs/API.md](docs/API.md#offering-elements-register_source)); how a built-in reader looks is described in `custom_components/ha_room_properties/sources/base.py`.
 
 ## Sensor per area
 

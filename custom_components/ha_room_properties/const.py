@@ -75,6 +75,8 @@ CONF_SOURCES: Final = "sources"
 CONF_AUTO_ADD: Final = "auto_add"
 # Section of the setup and options holding the attribute names
 SECTION_ATTRIBUTES: Final = "attributes"
+# The sources offered when CONF_SOURCES was saved (later ones are on by default)
+CONF_SOURCES_OFFERED: Final = "sources_offered"
 
 # customize attributes read from contacts and blinds: field -> attribute
 DEFAULT_ATTRIBUTE_NAMES: Final = {
