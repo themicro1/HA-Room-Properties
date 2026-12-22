@@ -9,8 +9,12 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
-from .const import API_VERSION, DOMAIN, SIGNAL_SUGGESTIONS, SIGNAL_UPDATED
+from .const import API_VERSION_COMPATIBLE, API_VERSION_CURRENT, DOMAIN, SIGNAL_SUGGESTIONS, SIGNAL_UPDATED
 from .panel_api import async_register_panel_commands
+
+
+# Sent with every result; "api_version" is the current version
+VERSIONS = {"api_version": API_VERSION_CURRENT, "api_compatible": API_VERSION_COMPATIBLE}
 
 
 @callback
@@ -20,6 +24,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_subscribe)
     websocket_api.async_register_command(hass, ws_query)
     websocket_api.async_register_command(hass, ws_aliases)
+    websocket_api.async_register_command(hass, ws_version)
     async_register_panel_commands(hass)
 
 
@@ -31,7 +36,7 @@ def ws_types(
     """Return the types switched on, with their fields."""
     from . import api
 
-    connection.send_result(msg["id"], {"api_version": API_VERSION, "types": api.get_types(hass)})
+    connection.send_result(msg["id"], {**VERSIONS, "types": api.get_types(hass)})
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe"})
@@ -95,7 +100,7 @@ def ws_query(hass: HomeAssistant, connection: websocket_api.ActiveConnection, ms
     connection.send_result(
         msg["id"],
         {
-            "api_version": API_VERSION,
+            **VERSIONS,
             "element_type": query.resolve_type(hass, element_type) if element_type else None,
             "elements": [r.as_dict() for r in found],
         },
@@ -108,4 +113,11 @@ def ws_aliases(hass: HomeAssistant, connection: websocket_api.ActiveConnection, 
     """Return the "also called" table."""
     from . import query
 
-    connection.send_result(msg["id"], {"api_version": API_VERSION, **query.aliases_view(hass)})
+    connection.send_result(msg["id"], {**VERSIONS, **query.aliases_view(hass)})
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/version"})
+@callback
+def ws_version(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Return the current and the compatible API version."""
+    connection.send_result(msg["id"], {"current": API_VERSION_CURRENT, "compatible": API_VERSION_COMPATIBLE})

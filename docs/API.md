@@ -35,11 +35,11 @@ async_dispatcher_connect(hass, api.SIGNAL_UPDATED, on_update)  # Update(types, a
 - Put `"after_dependencies": ["ha_room_properties"]` into your `manifest.json`
   so you are set up after it when both exist. Do **not** make it a hard
   `dependency`: your integration must work without it.
-- Check `api.API_VERSION >= 2`. It is raised only when a name changes meaning
-  or disappears; a renamed field keeps its old name as an alias. New fields
-  and new types do not raise it. Version 2 (0.2.0) removed the typed getters
-  of version 1 (`get_windows`, `get_climate`, …, the `Window`/`Climate`
-  classes and the WebSocket command `list`); ask by name instead.
+- **Two versions.** `api.API_VERSION_CURRENT` is raised for every new or
+  changed function, also for optional extensions. `api.API_VERSION_COMPATIBLE`
+  is raised only for breaking changes (something goes away or behaves
+  differently). See [Versions](#versions). Version 2 (0.2.0) removed the typed
+  getters of version 1; ask by name instead.
 - Without Python: use the **sensor per area** (templates) or the **WebSocket**
   commands (cards, external tools).
 
@@ -78,6 +78,7 @@ skip or handle them, e.g. a window without `azimuth`.
 | `register_aliases(hass, element_type, {your_name: api_name})` | adds your own names |
 | `resolve_type(hass, name)` | the type key of a name (`"Rollladen"` → `"shading"`), or None |
 | `normalize(name)` | a name as it is compared |
+| `check_version(current, compatible)` | `"ok"`, `"newer"` or `"incompatible"`, see [Versions](#versions) |
 | `get_types(hass)` | the enabled types with their fields (names, kinds, units, options) |
 
 `query`, `get_value`, `get_types` and `is_loaded` are `@callback` (call from
@@ -197,6 +198,58 @@ removed, and fall back to your own data then.
    Never overwrite silently.
 
 
+
+## Versions
+
+| Constant | Raised when | What a consumer does when it differs from what it was built for |
+|---|---|---|
+| `API_VERSION_CURRENT` | anything new or changed, also optional extensions (a new function, a new optional argument, a new WebSocket key) | **warn**, keep working |
+| `API_VERSION_COMPATIBLE` | something goes away or behaves differently | **warn** and **work with your stored values** instead of failing |
+
+Warn on the first start and then once a day, never more often. A consumer
+must never stop working because of a version difference.
+
+```python
+from datetime import timedelta
+from homeassistant.helpers.event import async_track_time_interval
+
+BUILT_FOR_CURRENT = 2      # the versions you tested against
+BUILT_FOR_COMPATIBLE = 2
+
+def _check(hass) -> str:
+    try:
+        from custom_components.ha_room_properties import api
+        if not api.is_loaded(hass):
+            return "absent"
+        return api.check_version(BUILT_FOR_CURRENT, BUILT_FOR_COMPATIBLE)
+    except Exception:                      # import or anything else: treat as incompatible
+        return "incompatible"
+
+async def async_setup_entry(hass, entry):
+    def warn(_now=None):
+        state = _check(hass)
+        if state in ("newer", "incompatible"):
+            _LOGGER.warning("Room Properties API differs (%s), built for %s/%s", state,
+                            BUILT_FOR_CURRENT, BUILT_FOR_COMPATIBLE)
+            # optionally a repair issue for the user
+    warn()                                                   # first start
+    entry.async_on_unload(async_track_time_interval(hass, warn, timedelta(days=1)))
+
+def windows(hass):
+    if _check(hass) in ("ok", "newer"):
+        found = api.query(hass, "window", ["azimuth", "tilt", "covers"])
+        cache.save(found)                  # your own Store
+        return found
+    return cache.last()                    # incompatible or absent: stored values
+```
+
+`api.check_version(current, compatible)` returns `"ok"`, `"newer"` or
+`"incompatible"`. Every WebSocket result carries `api_version` (current) and
+`api_compatible`; `ha_room_properties/version` returns both.
+
+The rules are checked by a test: `tests/api_contract.json` records the public
+functions and WebSocket commands. A change without raising the right version
+fails the tests.
 
 ## Abfrage nach Namen / Query by name
 
@@ -365,8 +418,9 @@ English installation; find it by attribute `area_id`).
 | Command | Arguments | Result |
 |---|---|---|
 | `ha_room_properties/types` | – | `{"api_version": 2, "types": [ … ]}` |
-| `ha_room_properties/query` | `element_type`, `fields`, `area_id`, `element_id`, `include_shared` (all optional) | `{"api_version": 2, "element_type": "window", "elements": [Result.as_dict(), …]}` |
+| `ha_room_properties/query` | `element_type`, `fields`, `area_id`, `element_id`, `include_shared` (all optional) | `{"api_version": 2, "api_compatible": 2, "element_type": "window", "elements": [Result.as_dict(), …]}` |
 | `ha_room_properties/aliases` | – | the "also called" table: `types`, `fields`, `registered` |
+| `ha_room_properties/version` | – | `{"current": 2, "compatible": 2}` |
 | `ha_room_properties/subscribe` | – | events `{"types": [...], "area_ids": [...]}` on every change, `{"suggestions": true}` when sources were read again |
 
 The `ha_room_properties/panel/*` commands belong to the panel and the room
@@ -377,7 +431,7 @@ card. They are internal and may change.
 ```
 
 ```json
-{"id": 8, "type": "result", "success": true, "result": {"api_version": 2, "element_type": "shading", "elements": [
+{"id": 8, "type": "result", "success": true, "result": {"api_version": 2, "api_compatible": 2, "element_type": "shading", "elements": [
   {"id": "9c1e…", "type": "shading", "title": "Bath · Shutter", "area_ids": ["bath"],
    "values": {"Fenster": ["3f2a…"], "Antrieb": "cover.bath_shutter", "Farbe": null},
    "unknown": ["Farbe"], "missing": [], "resolved": {"Fenster": "window_ids", "Antrieb": "cover_entity"}}]}}

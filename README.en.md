@@ -106,7 +106,7 @@ if api.is_loaded(hass):
 
 - Names are resolved through an **"also called" table** (direction → `azimuth`, opening contact → `contacts_open` …). Integrations can register their own names. A renamed field keeps its old name as an alias, so asking by name keeps working across versions.
 - Changes: dispatcher signal `api.SIGNAL_UPDATED` with `Update(types, area_ids)`.
-- `api.API_VERSION` (now 2) is raised only when a name changes meaning or goes away. The old typed functions (`get_windows()` etc.) and the WebSocket command `list` are gone since 0.2.0.
+- Two versions: `api.API_VERSION_CURRENT` is raised for every new or changed function, `api.API_VERSION_COMPATIBLE` only for breaking changes (something goes away or behaves differently). Consumers warn when current differs (on first start, then once a day) and, when compatible differs, also fall back to their stored values instead of failing. `api.check_version()` helps; a test makes sure the versions are raised on changes. The old typed functions (`get_windows()` etc.) and the WebSocket command `list` are gone since 0.2.0.
 - WebSocket: `ha_room_properties/query` (by name), `types`, `aliases`, `subscribe`.
 - Consumers put `after_dependencies: ["ha_room_properties"]` into their manifest, check `is_loaded()` and handle "unknown".
 

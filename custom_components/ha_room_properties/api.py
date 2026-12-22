@@ -20,8 +20,14 @@ Update with the types and area ids concerned:
 
     async_dispatcher_connect(hass, api.SIGNAL_UPDATED, on_update)
 
-API_VERSION is raised only when a name changes meaning or goes away; a
-renamed field keeps its old name as an alias.
+Two versions: API_VERSION_CURRENT is raised for every new or changed
+function, also for optional extensions. API_VERSION_COMPATIBLE is raised only
+for breaking changes (something goes away or behaves differently). Compare
+both with the versions you were built for, see check_version():
+
+    match api.check_version(CURRENT, COMPATIBLE):
+        case "newer": warn (first start, then once a day), keep working
+        case "incompatible": warn as well and work with your stored values
 """
 
 from __future__ import annotations
@@ -31,18 +37,20 @@ from typing import Any
 
 from homeassistant.core import HomeAssistant, callback
 
-from .const import API_VERSION, SIGNAL_UPDATED
+from .const import API_VERSION_COMPATIBLE, API_VERSION_CURRENT, SIGNAL_UPDATED
 from .hub import Update
 from .query import UNKNOWN, Result, get_value, normalize, query, register_aliases, resolve_type
 from .views import hub_of, type_definition
 
 __all__ = [
-    "API_VERSION",
+    "API_VERSION_COMPATIBLE",
+    "API_VERSION_CURRENT",
     "SIGNAL_UPDATED",
     "UNKNOWN",
     "Result",
     "Update",
     "async_query",
+    "check_version",
     "get_types",
     "get_value",
     "is_loaded",
@@ -80,3 +88,17 @@ async def async_query(
     return query(
         hass, element_type, fields, area_id=area_id, element_id=element_id, include_shared=include_shared
     )
+
+
+def check_version(built_for_current: int, built_for_compatible: int) -> str:
+    """Compare the versions a consumer was built for with these.
+
+    "ok": same current version.
+    "newer": the current version differs, the compatible one matches; warn, keep working.
+    "incompatible": the compatible version differs; warn and use stored values.
+    """
+    if built_for_compatible != API_VERSION_COMPATIBLE:
+        return "incompatible"
+    if built_for_current != API_VERSION_CURRENT:
+        return "newer"
+    return "ok"
