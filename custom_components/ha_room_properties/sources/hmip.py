@@ -21,12 +21,11 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from ..const import GLAZING
 from .base import CERTAIN, LIKELY, Candidate, FieldValue, SourceReader
 from .helpers import (
-    SHADING_KIND,
     area_name,
     area_of,
-    device_class_of,
     entity_name,
     role_of,
+    shading_kind,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -194,7 +193,7 @@ class HmipReader(SourceReader):
             values = {
                 "cover_entity": FieldValue(entity_id, SOURCE),
                 "kind": FieldValue(
-                    SHADING_KIND.get(device_class_of(hass, entity_id) or "", "roller_shutter"),
+                    shading_kind(hass, entity_id),
                     SOURCE,
                     LIKELY,
                 ),

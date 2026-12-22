@@ -19,6 +19,37 @@ SHADING_KIND = {
 }
 
 
+# Words in a name that tell the kind better than the device class
+# (blind actuators report "blind" for roller shutters too); most specific first
+SHADING_WORDS = (
+    ("raffstore", "raffstore"),
+    ("jalousie", "venetian_blind"),
+    ("plissee", "pleated_blind"),
+    ("senkrechtmarkise", "vertical_awning"),
+    ("markise", "awning"),
+    ("klappladen", "shutters"),
+    ("fensterladen", "shutters"),
+    ("vorhang", "curtain"),
+    ("rollladen", "roller_shutter"),
+    ("rolladen", "roller_shutter"),
+    ("rolllade", "roller_shutter"),
+    ("rollo", "roller_blind"),
+    ("shutter", "roller_shutter"),
+    ("venetian", "venetian_blind"),
+    ("awning", "awning"),
+    ("curtain", "curtain"),
+)
+
+
+def shading_kind(hass: HomeAssistant, entity_id: str) -> str:
+    """Return the kind of a shading: from its name, else its device class."""
+    name = f"{entity_id} {entity_name(hass, entity_id)}".lower()
+    for word, kind in SHADING_WORDS:
+        if word in name:
+            return kind
+    return SHADING_KIND.get(device_class_of(hass, entity_id) or "", "roller_shutter")
+
+
 def device_class_of(hass: HomeAssistant, entity_id: str) -> str | None:
     """Return the device class of an entity, from its state or the registry."""
     if (state := hass.states.get(entity_id)) is not None and (
@@ -57,14 +88,14 @@ def role_of(hass: HomeAssistant, entity_id: str, *, strict: bool = False) -> str
     if domain == "cover":
         if device_class == "window":
             return "actuators"
-        if device_class is None and _looks_like_fan(entity_name(hass, entity_id)):
-            # Fans are often wired to blind actuators; they are no shading
+        if device_class in (*SHADING_CLASSES, None) and _looks_like_fan(entity_name(hass, entity_id)):
+            # Fans are often wired to blind actuators (which report "blind"); they are no shading
             return None
         return "cover" if device_class in (*SHADING_CLASSES, None) else None
     return None
 
 
-# Words in the name of a cover without device class that make it a fan
+# Words in the name of a cover that make it a fan, whatever its device class
 FAN_WORDS = ("lüfter", "luefter", "lufter", "ventilator", "lüftung", "lueftung", "fan")
 
 

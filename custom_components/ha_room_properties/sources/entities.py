@@ -26,7 +26,7 @@ from ..const import (
     SOURCE_ENTITY,
 )
 from .base import GUESS, LIKELY, Candidate, FieldValue, SourceReader
-from .helpers import SHADING_KIND, device_class_of, entity_name, role_of
+from .helpers import device_class_of, entity_name, role_of, shading_kind
 
 ENTITIES = "entities"
 # Order of the entities whose key names a window: contacts before blinds
@@ -115,7 +115,7 @@ class EntityReader(SourceReader):
                     "area_ids": FieldValue([area.id], f"{SOURCE_ENTITY}{cover}"),
                     "cover_entity": FieldValue(cover, f"{SOURCE_ENTITY}{cover}"),
                     "kind": FieldValue(
-                        SHADING_KIND.get(device_class_of(hass, cover) or "", "roller_shutter"),
+                        shading_kind(hass, cover),
                         f"{SOURCE_ENTITY}{cover}",
                         LIKELY,
                     ),

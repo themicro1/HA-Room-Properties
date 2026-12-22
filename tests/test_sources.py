@@ -229,7 +229,13 @@ async def test_fan_on_blind_actuator_is_no_shading(hass, areas) -> None:
 
     from .conftest import add_entity
 
-    add_entity(hass, "cover.kueche_luefter_steuerung", areas["Küche"], name="Küche Lüfter Steuerung")
-    add_entity(hass, "cover.kueche_rollladen", areas["Küche"], name="Küche Rollladen")
+    from custom_components.ha_room_properties.sources.helpers import shading_kind
+
+    # Blind actuators report "blind" also for fans and roller shutters
+    add_entity(hass, "cover.kueche_luefter_steuerung", areas["Küche"], name="Küche Luefter Steuerung", device_class="blind")
+    add_entity(hass, "cover.kueche_rolladen", areas["Küche"], name="Küche Rolladen Fenster", device_class="blind")
+    add_entity(hass, "cover.kueche_lamellen", areas["Küche"], name="Küche Lamellen", device_class="blind")
     assert role_of(hass, "cover.kueche_luefter_steuerung") is None
-    assert role_of(hass, "cover.kueche_rollladen") == "cover"
+    assert role_of(hass, "cover.kueche_rolladen") == "cover"
+    assert shading_kind(hass, "cover.kueche_rolladen") == "roller_shutter"
+    assert shading_kind(hass, "cover.kueche_lamellen") == "venetian_blind"
