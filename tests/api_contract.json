@@ -1,5 +1,5 @@
 {
- "current": 2,
+ "current": 3,
  "compatible": 2,
  "python": {
   "Result": "class(id: str, type: str, title: str, area_ids: tuple[str, ...], values: Mapping[str, Any], unknown: tuple[str, ...], missing: tuple[str, ...], resolved: Mapping[str, str])",
@@ -46,6 +46,29 @@
     ]
    ],
    "returns": "list[Result]"
+  },
+  "async_subscribe": {
+   "params": [
+    [
+     "hass",
+     "POSITIONAL_OR_KEYWORD",
+     false,
+     "HomeAssistant"
+    ],
+    [
+     "on_update",
+     "POSITIONAL_OR_KEYWORD",
+     false,
+     "Callable[[Update], None]"
+    ],
+    [
+     "types",
+     "POSITIONAL_OR_KEYWORD",
+     true,
+     "Iterable[str] | None"
+    ]
+   ],
+   "returns": "CALLBACK_TYPE"
   },
   "check_version": {
    "params": [
@@ -217,7 +240,9 @@
    "fields",
    "include_shared"
   ],
-  "ha_room_properties/subscribe": [],
+  "ha_room_properties/subscribe": [
+   "types"
+  ],
   "ha_room_properties/types": [],
   "ha_room_properties/version": []
  }

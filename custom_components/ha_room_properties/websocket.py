@@ -9,9 +9,13 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
-from .const import API_VERSION_COMPATIBLE, API_VERSION_CURRENT, DOMAIN, SIGNAL_SUGGESTIONS, SIGNAL_UPDATED
+from .const import (
+    API_VERSION_COMPATIBLE,
+    API_VERSION_CURRENT,
+    DOMAIN,
+    SIGNAL_SUGGESTIONS,
+)
 from .panel_api import async_register_panel_commands
-
 
 # Sent with every result; "api_version" is the current version
 VERSIONS = {"api_version": API_VERSION_CURRENT, "api_compatible": API_VERSION_COMPATIBLE}
@@ -39,12 +43,18 @@ def ws_types(
     connection.send_result(msg["id"], {**VERSIONS, "types": api.get_types(hass)})
 
 
-@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe"})
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/subscribe", vol.Optional("types"): [str]}
+)
 @callback
 def ws_subscribe(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """Send the types and areas of every change; {"suggestions": true} when read again."""
+    """Send the types and areas of every change; {"suggestions": true} when read again.
+
+    With types (names or aliases) only changes of those types are sent.
+    """
+    from . import api
 
     @callback
     def _updated(update: Any) -> None:
@@ -60,7 +70,7 @@ def ws_subscribe(
         connection.send_message(websocket_api.event_message(msg["id"], {"suggestions": True}))
 
     remove = [
-        async_dispatcher_connect(hass, SIGNAL_UPDATED, _updated),
+        api.async_subscribe(hass, _updated, msg.get("types")),
         async_dispatcher_connect(hass, SIGNAL_SUGGESTIONS, _suggestions),
     ]
 

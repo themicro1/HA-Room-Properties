@@ -10,18 +10,16 @@ from collections.abc import Mapping
 from typing import Any
 
 from .const import (
-    CONF_ATTRIBUTE_NAMES,
     CONF_CUSTOM_TYPES,
     CONF_ENABLED_TYPES,
+    CONF_FIELD_DEFAULTS,
     CONF_GLAZING,
-    CONF_NAME_WORDS,
-    CONF_SOURCES,
     CUSTOM_PREFIX,
-    DEFAULT_ATTRIBUTE_NAMES,
     SCOPE_CENTRAL,
     SCOPE_GROUP,
     SCOPE_ROOM,
 )
+from .const import DEFAULT_GLAZING as DEFAULT_GLAZING_VALUE
 from .property_types import (
     BUILTIN_TYPES,
     CARDINALITY_MULTIPLE,
@@ -30,7 +28,10 @@ from .property_types import (
     ENTITIES,
     ENTITY,
     SELECT,
+    FieldSpec,
+    PropertyType,
     all_types,
+    clean_value,
     slug,
 )
 
@@ -146,35 +147,58 @@ def delete_custom(options: Mapping[str, Any], key: str) -> dict[str, Any]:
     }
 
 
-def save_settings(options: Mapping[str, Any], data: Mapping[str, Any]) -> dict[str, Any]:
-    """Return options with new settings; only the keys sent change."""
-    new = dict(options)
-    if CONF_GLAZING in data:
-        new[CONF_GLAZING] = data[CONF_GLAZING]
-    if CONF_ATTRIBUTE_NAMES in data:
-        current = {**DEFAULT_ATTRIBUTE_NAMES, **(options.get(CONF_ATTRIBUTE_NAMES) or {})}
-        sent = data[CONF_ATTRIBUTE_NAMES] or {}
-        # Only the names sent change; an empty name means: do not read it
-        new[CONF_ATTRIBUTE_NAMES] = {
-            key: str(sent[key] or "").strip() if key in sent else current[key] for key in DEFAULT_ATTRIBUTE_NAMES
-        }
-    if CONF_SOURCES in data:
-        new[CONF_SOURCES] = list(data[CONF_SOURCES] or [])
-    if CONF_NAME_WORDS in data:
-        new[CONF_NAME_WORDS] = str(data[CONF_NAME_WORDS] or "")
-    return new
-
-
-def settings_of(options: Mapping[str, Any], reader_keys: list[str]) -> dict[str, Any]:
-    """Return the current settings as the panel shows them."""
-    return {
-        CONF_GLAZING: options.get(CONF_GLAZING),
-        CONF_ATTRIBUTE_NAMES: {**DEFAULT_ATTRIBUTE_NAMES, **(options.get(CONF_ATTRIBUTE_NAMES) or {})},
-        CONF_SOURCES: list(options.get(CONF_SOURCES, reader_keys)),
-        CONF_NAME_WORDS: options.get(CONF_NAME_WORDS, ""),
-    }
-
-
 def is_builtin(key: str) -> bool:
     """Return if a type is built in."""
     return key in BUILTIN_TYPES
+
+
+# Kinds a default can be set for; entities and links belong to one element
+DEFAULT_KINDS = ("number", "text", "bool", "select")
+
+
+def can_default(spec: FieldSpec) -> bool:
+    """Return if the user may set a default for a field."""
+    return spec.kind in DEFAULT_KINDS and not spec.identity
+
+
+def builtin_default(ptype: PropertyType, spec: FieldSpec) -> Any:
+    """Return the default a field has without the user's."""
+    if ptype.key == "window" and spec.key == "glazing":
+        return DEFAULT_GLAZING_VALUE
+    return None if callable(spec.default) else spec.default
+
+
+def own_default(options: Mapping[str, Any], ptype: PropertyType, spec: FieldSpec) -> Any:
+    """Return the user's default of a field, None if none."""
+    if ptype.key == "window" and spec.key == "glazing":
+        return options.get(CONF_GLAZING)
+    return (options.get(CONF_FIELD_DEFAULTS) or {}).get(ptype.key, {}).get(spec.key)
+
+
+def save_defaults(options: Mapping[str, Any], key: str, values: Mapping[str, Any]) -> dict[str, Any]:
+    """Return options with the user's defaults of a type; an empty value removes one."""
+    ptype = all_types(options).get(key)
+    if ptype is None:
+        raise TypeDefinitionError("unknown_type")
+    new = dict(options)
+    defaults = {t: dict(v) for t, v in (options.get(CONF_FIELD_DEFAULTS) or {}).items()}
+    own = defaults.get(key, {})
+    for name, value in values.items():
+        spec = ptype.field(name)
+        if spec is None or not can_default(spec):
+            raise TypeDefinitionError("invalid_default")
+        value = clean_value(spec, value)
+        if key == "window" and name == "glazing":
+            # The default glazing is the setting the sources use as well
+            new[CONF_GLAZING] = value or DEFAULT_GLAZING_VALUE
+            continue
+        if value is None:
+            own.pop(name, None)
+        else:
+            own[name] = value
+    if own:
+        defaults[key] = own
+    else:
+        defaults.pop(key, None)
+    new[CONF_FIELD_DEFAULTS] = defaults
+    return new

@@ -32,14 +32,23 @@ both with the versions you were built for, see check_version():
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from typing import Any
 
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from .const import API_VERSION_COMPATIBLE, API_VERSION_CURRENT, SIGNAL_UPDATED
 from .hub import Update
-from .query import UNKNOWN, Result, get_value, normalize, query, register_aliases, resolve_type
+from .query import (
+    UNKNOWN,
+    Result,
+    get_value,
+    normalize,
+    query,
+    register_aliases,
+    resolve_type,
+)
 from .views import hub_of, type_definition
 
 __all__ = [
@@ -50,6 +59,7 @@ __all__ = [
     "Result",
     "Update",
     "async_query",
+    "async_subscribe",
     "check_version",
     "get_types",
     "get_value",
@@ -102,3 +112,25 @@ def check_version(built_for_current: int, built_for_compatible: int) -> str:
     if built_for_current != API_VERSION_CURRENT:
         return "newer"
     return "ok"
+
+
+@callback
+def async_subscribe(
+    hass: HomeAssistant,
+    on_update: Callable[[Update], None],
+    types: Iterable[str] | None = None,
+) -> CALLBACK_TYPE:
+    """Call on_update when elements of the given types change; return the unsubscribe.
+
+    types are names as in query, aliases included; unknown ones are left out.
+    Without types every change is sent. Call it in the event loop; on_update
+    runs there too.
+    """
+    wanted = None if types is None else {key for name in types if (key := resolve_type(hass, name)) is not None}
+
+    @callback
+    def _updated(update: Update) -> None:
+        if wanted is None or wanted & update.types:
+            on_update(update)
+
+    return async_dispatcher_connect(hass, SIGNAL_UPDATED, _updated)

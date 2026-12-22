@@ -16,7 +16,8 @@ async def _set_up(hass: HomeAssistant) -> config_entries.ConfigEntry:
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
     assert result["step_id"] == "user"
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"glazing": "triple", "enabled_types": ["window", "shading", "climate", "room"]}
+        result["flow_id"], {"glazing": "triple", "enabled_types": ["window", "shading", "climate", "room"], "auto_add": False,
+         "attributes": {"azimuth": "azimuth", "tilt": "tilt", "glazing": "glazing", "width_m": "width", "height_m": "height"}}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
@@ -146,10 +147,16 @@ async def test_room_data_once_per_area(hass: HomeAssistant, areas, ws) -> None:
 async def test_own_type(hass: HomeAssistant, areas, ws) -> None:
     entry = await setup_entry(hass)
     result = await hass.config_entries.options.async_init(entry.entry_id)
-    # The options only point to the panel
-    assert result["type"] is FlowResultType.ABORT
-    assert result["reason"] == "use_panel"
+    # The options hold the sources and point to the panel for the rest
+    assert result["step_id"] == "init"
     assert result["description_placeholders"]["panel"] == "/room-properties?view=types"
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"sources": ["entities"], "auto_add": False, "name_words": " Kontakt ", "attributes": {"azimuth": "richtung", "tilt": ""}}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.options["sources"] == ["entities"] and not entry.options["auto_add"]
+    assert entry.options["name_words"] == "Kontakt"
+    assert entry.options["attribute_names"]["azimuth"] == "richtung" and entry.options["attribute_names"]["tilt"] == ""
     await ws(
         "panel/type_save",
         definition={"name": "Rauchmelder", "cardinality": "multiple", "scopes": ["room"],
@@ -182,8 +189,11 @@ async def test_manage_types_in_panel(hass: HomeAssistant, areas, ws) -> None:
     view, _ = await ws("panel/types", language="de")
     window = next(t for t in view["types"] if t["key"] == "window")
     assert window["enabled"] and window["builtin"] and window["label"] == "Fenster"
-    assert view["settings"]["glazing"] == "triple"
-    assert {"value": "triple", "label": "Dreifach-Wärmeschutz"} in view["glazing"]
+    glazing = next(f for f in window["fields"] if f["name"] == "glazing")
+    assert "Dreifach-Wärmeschutz" in glazing["allowed"] and glazing["own_default"] == "triple"
+    tilt = next(f for f in window["fields"] if f["name"] == "tilt")
+    assert tilt["can_default"] and tilt["builtin_default"] == 90 and tilt["unit"] == "°"
+    assert not next(f for f in window["fields"] if f["name"] == "contacts_open")["can_default"]
     # Switch off and on again
     view, _ = await ws("panel/type_enable", key="window", enabled=False)
     assert "window" not in entry.options["enabled_types"]
@@ -200,20 +210,28 @@ async def test_manage_types_in_panel(hass: HomeAssistant, areas, ws) -> None:
             {"label": "Geprüft am", "kind": "text"}, {"label": "Melder", "kind": "entity", "domains": "binary_sensor"}]},
     )
     own = next(t for t in view["types"] if t["key"] == "custom_rauchmelder")
-    assert own["enabled"] and own["fields"] == 2
+    assert own["enabled"] and own["field_count"] == 2
     assert own["definition"]["fields"][1]["domains"] == ["binary_sensor"]
     definition = {**own["definition"], "fields": own["definition"]["fields"][:1]}
     view, _ = await ws("panel/type_save", definition=definition)
-    assert next(t for t in view["types"] if t["key"] == "custom_rauchmelder")["fields"] == 1
+    assert next(t for t in view["types"] if t["key"] == "custom_rauchmelder")["field_count"] == 1
     view, _ = await ws("panel/type_delete", key="custom_rauchmelder")
     assert "custom_rauchmelder" not in [t["key"] for t in view["types"]]
     _, error = await ws("panel/type_delete", key="window")
     assert error["code"] == "unknown_type"
-    # Settings: window defaults and sources
-    view, _ = await ws("panel/settings", settings={"glazing": "double", "attribute_names": {"azimuth": "richtung"}})
+    # Defaults of any type; the default glazing is the global setting
+    await ws("panel/type_defaults", key="window", defaults={"glazing": "double", "tilt": 80, "sun": None})
     assert entry.options["glazing"] == "double"
-    assert entry.options["attribute_names"]["azimuth"] == "richtung"
-    assert entry.options["attribute_names"]["tilt"] == "tilt"
+    assert entry.options["field_defaults"] == {"window": {"tilt": 80.0}}
+    await ws("panel/type_defaults", key="climate", defaults={"function": "both"})
+    assert entry.options["field_defaults"]["climate"] == {"function": "both"}
+    _, error = await ws("panel/type_defaults", key="window", defaults={"contacts_open": ["x"]})
+    assert error["code"] == "invalid_default"
+    await ws("panel/type_defaults", key="window", defaults={"tilt": None})
+    assert "window" not in entry.options["field_defaults"]
+    # The sources are set at the integration, no longer in the panel
+    _, error = await ws("panel/settings", settings={"sources": []})
+    assert error is not None
 
 
 async def test_types_not_for_users(hass: HomeAssistant, areas, hass_ws_client, hass_read_only_access_token) -> None:

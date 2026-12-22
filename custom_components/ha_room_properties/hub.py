@@ -20,6 +20,7 @@ from homeassistant.helpers.storage import Store
 
 from . import merge, repairs
 from .const import (
+    CONF_AUTO_ADD,
     CONF_IGNORED,
     DOMAIN,
     ENTRY_MINOR_VERSION,
@@ -403,6 +404,10 @@ class RoomProperties:
     async def async_scan(self) -> None:
         """Read the sources: apply what needs no question, keep the rest."""
         found = self.make_plan()
+        if self.entry.options.get(CONF_AUTO_ADD, True) and (clear := merge.clear_new(found)):
+            for draft in clear:
+                self.async_add(draft)
+            found = self.make_plan()
         self._draft_ids = {
             key: draft.id for draft in found.drafts.values() for key in draft.sources
         }

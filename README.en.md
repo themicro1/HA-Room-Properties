@@ -26,7 +26,9 @@ Home Assistant knows areas, but no windows, no kind of heating and no ventilatio
 
 ## Properties
 
-In the panel under **Properties** you switch each one on or off with a tick, and add, change or delete own ones. The window defaults (default glazing, names of customize attributes) and the sources are there too. Properties switched off keep their data. "Configure" at the integration only points there.
+In the panel under **Properties** you switch each one on or off with a tick and add own ones. Every property opens the same way with **Edit**: fields with kind, unit, range and allowed values, plus your **defaults** (e.g. glazing or tilt for windows). A default applies as long as nothing is entered at an element. Built-in fields are fixed; own properties can be changed completely or deleted. Properties switched off keep their data.
+
+The **sources** are set during setup and later at the integration under **Configure**.
 
 | Property | Main fields |
 |---|---|
@@ -77,7 +79,7 @@ Which properties and values exist and what they may hold: **[list of properties 
 |---|---|
 | **HA HMIP Thermostate** | windows from `window_list` or `window_directions`, area of the room (also more areas), glazing (`null` = room or global), contacts, window openers and blinds (as shading pointing to the windows); per room one heating/cooling element from heating type, cooling and heating group |
 | **Entities per area** | contacts (`binary_sensor` window/door/opening), combined sensors (e.g. a window handle with open/tilted/closed), blinds (`cover` shutter/blind/shade/awning/curtain), window openers (`cover` window). Contact and blind of the same window are joined by their names. Fans, humidifiers and thermostats only as guesses. |
-| **customize attributes** | `azimuth`, `tilt`, `glazing`, `width`, `height` at contacts and blinds; names can be set in the panel under Properties → Defaults for windows |
+| **customize attributes** | `azimuth`, `tilt`, `glazing`, `width`, `height` at contacts and blinds; names can be set at the integration under Configure → Attribute names |
 
 When a source changes, **only empty fields** and values of **the same source** are taken over by themselves. Everything else shows up in the panel under **Suggestions** (and as the repair "N new suggestions"). Deleted elements and ignored suggestions go onto the ignore list and do not come back; the panel's **Ignored** view allows them again.
 
@@ -105,9 +107,9 @@ if api.is_loaded(hass):
 ```
 
 - Names are resolved through an **"also called" table** (direction → `azimuth`, opening contact → `contacts_open` …). Integrations can register their own names. A renamed field keeps its old name as an alias, so asking by name keeps working across versions.
-- Changes: dispatcher signal `api.SIGNAL_UPDATED` with `Update(types, area_ids)`.
+- Changes: `api.async_subscribe(hass, callback, types=["window"])` reports only changes of the named properties (names or aliases); without `types` all of them. Underneath is the dispatcher signal `api.SIGNAL_UPDATED` with `Update(types, area_ids)`.
 - Two versions: `api.API_VERSION_CURRENT` is raised for every new or changed function, `api.API_VERSION_COMPATIBLE` only for breaking changes (something goes away or behaves differently). Consumers warn when current differs (on first start, then once a day) and, when compatible differs, also fall back to their stored values instead of failing. `api.check_version()` helps; a test makes sure the versions are raised on changes. The old typed functions (`get_windows()` etc.) and the WebSocket command `list` are gone since 0.2.0.
-- WebSocket: `ha_room_properties/query` (by name), `types`, `aliases`, `subscribe`.
+- WebSocket: `ha_room_properties/query` (by name), `types`, `aliases`, `subscribe` (optionally with `types`).
 - Consumers put `after_dependencies: ["ha_room_properties"]` into their manifest, check `is_loaded()` and handle "unknown".
 
 ## License

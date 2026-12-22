@@ -23,7 +23,7 @@ WINDOW = {
 async def test_background_fills_missing_and_reports_new(hass: HomeAssistant, areas) -> None:
     add_entity(hass, "binary_sensor.bad_dachfenster", areas["Bad"], name="Bad Dachfenster", device_class="window", width=0.8, height=1.2)
     window = {**WINDOW, "area_ids": [areas["Bad"]], "attributes": {**WINDOW["attributes"], "contacts_open": ["binary_sensor.bad_dachfenster"]}}
-    entry = await setup_entry(hass, subentries=[element_subentry(window)])
+    entry = await setup_entry(hass, options={"glazing": "double", "auto_add": False}, subentries=[element_subentry(window)])
     hub = entry.runtime_data
     hmip_entry(hass, _rooms(areas))
     await hub.async_scan()
@@ -33,9 +33,26 @@ async def test_background_fills_missing_and_reports_new(hass: HomeAssistant, are
     assert stored.attributes["width_m"] == 0.8
     assert stored.attributes["azimuth"] == 181.0
     assert "entity:binary_sensor.bad_dachfenster" in stored.sources
-    # The windows of HA HMIP Thermostate are suggested, not added.
+    # Without auto_add the windows of HA HMIP Thermostate are suggested, not added.
     assert len(hub.elements) == 1
     assert ir.async_get(hass).async_get_issue(DOMAIN, "suggestions") is not None
+
+
+async def test_clear_new_elements_are_taken(hass: HomeAssistant, areas) -> None:
+    add_entity(hass, "binary_sensor.kueche_fenster", areas["Küche"], name="Küche Fenster", device_class="window")
+    entry = await setup_entry(hass)
+    hub = entry.runtime_data
+    hmip_entry(hass, _rooms(areas))
+    await hub.async_scan()
+    await hass.async_block_till_done()
+    origins = {s.split(":")[0] for e in hub.elements.values() for s in e.sources}
+    # Clear ones of HA HMIP Thermostate are taken; guesses from entities stay suggestions
+    assert hub.elements and origins == {"ha_hmip_thermostate"}
+    assert any(d.sources == ("entity:binary_sensor.kueche_fenster",) or "entity:binary_sensor.kueche_fenster" in d.sources for d in hub.plan.drafts.values())
+    # A second scan adds nothing twice
+    count = len(hub.elements)
+    await hub.async_scan()
+    assert len(hub.elements) == count
 
 
 async def test_subentries_move_to_storage(hass: HomeAssistant, areas) -> None:

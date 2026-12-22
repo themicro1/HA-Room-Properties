@@ -20,7 +20,7 @@ if api.is_loaded(hass):                       # always check first
         w["direction"], w["tilt"], w["shutter"], w.unknown, w.missing
     heating = api.query(hass, "Heizung", ["Thermostat", "Wärmeübergabe"], area_id="bath")  # incl. group/house
     own = api.query(hass, "custom_smoke_detector")        # all values of an own type
-async_dispatcher_connect(hass, api.SIGNAL_UPDATED, on_update)  # Update(types, area_ids)
+unsub = api.async_subscribe(hass, on_update, types=["window"])  # only window changes
 ```
 
 - **Read only.** Never write into the config entry or the storage
@@ -39,7 +39,9 @@ async_dispatcher_connect(hass, api.SIGNAL_UPDATED, on_update)  # Update(types, a
   changed function, also for optional extensions. `api.API_VERSION_COMPATIBLE`
   is raised only for breaking changes (something goes away or behaves
   differently). See [Versions](#versions). Version 2 (0.2.0) removed the typed
-  getters of version 1; ask by name instead.
+  getters of version 1; ask by name instead. Current 3 (0.3.0) added
+  `async_subscribe()` and `types` for the WebSocket `subscribe`; compatible
+  stays 2.
 - Without Python: use the **sensor per area** (templates) or the **WebSocket**
   commands (cards, external tools).
 
@@ -74,6 +76,7 @@ skip or handle them, e.g. a window without `azimuth`.
 | `is_loaded(hass)` | `True` if the integration is set up and running |
 | `query(hass, element_type=None, fields=None, *, area_id=None, element_id=None, include_shared=True)` | `list[Result]`, see [Query by name](#abfrage-nach-namen--query-by-name); `fields=None` gives all values |
 | `async_query(…)` | the same, as a coroutine |
+| `async_subscribe(hass, on_update, types=None)` | calls `on_update(Update)` on changes of these types (names or aliases; all without `types`); returns the unsubscribe. Since API 3 |
 | `get_value(hass, element_id, name)` | one value, or `UNKNOWN` |
 | `register_aliases(hass, element_type, {your_name: api_name})` | adds your own names |
 | `resolve_type(hass, name)` | the type key of a name (`"Rollladen"` → `"shading"`), or None |
@@ -170,16 +173,21 @@ of user-defined types have slug keys made from their label (e.g. label
 ### Changes
 
 ```python
-from homeassistant.helpers.dispatcher import async_dispatcher_connect
-
 @callback
 def on_update(update: api.Update) -> None:
     # update.types: frozenset[str], update.area_ids: frozenset[str]
-    if "window" in update.types and my_area in update.area_ids:
+    if my_area in update.area_ids:
         recalculate()
 
-entry.async_on_unload(async_dispatcher_connect(hass, api.SIGNAL_UPDATED, on_update))
+# Only the types you use: an integration without windows is not woken for them.
+# Names and aliases work as in query(); unknown names are left out.
+entry.async_on_unload(api.async_subscribe(hass, on_update, types=["window", "shading"]))
 ```
+
+Changes arrive no matter where they were made: in the panel, on a room card,
+or in a source such as HA HMIP Thermostate (a window added there is taken over
+and then reported here). `api.SIGNAL_UPDATED` is the dispatcher signal
+underneath, for every change.
 
 Also listen to `SIGNAL_CONFIG_ENTRY_CHANGED` (from `homeassistant.config_entries`)
 for domain `ha_room_properties` to notice when it is loaded, unloaded or
@@ -213,7 +221,7 @@ must never stop working because of a version difference.
 from datetime import timedelta
 from homeassistant.helpers.event import async_track_time_interval
 
-BUILT_FOR_CURRENT = 2      # the versions you tested against
+BUILT_FOR_CURRENT = 3      # the versions you tested against
 BUILT_FOR_COMPATIBLE = 2
 
 def _check(hass) -> str:
@@ -421,7 +429,7 @@ English installation; find it by attribute `area_id`).
 | `ha_room_properties/query` | `element_type`, `fields`, `area_id`, `element_id`, `include_shared` (all optional) | `{"api_version": 2, "api_compatible": 2, "element_type": "window", "elements": [Result.as_dict(), …]}` |
 | `ha_room_properties/aliases` | – | the "also called" table: `types`, `fields`, `registered` |
 | `ha_room_properties/version` | – | `{"current": 2, "compatible": 2}` |
-| `ha_room_properties/subscribe` | – | events `{"types": [...], "area_ids": [...]}` on every change, `{"suggestions": true}` when sources were read again |
+| `ha_room_properties/subscribe` | `types` (optional, names or aliases; since API 3) | events `{"types": [...], "area_ids": [...]}` on every change, `{"suggestions": true}` when sources were read again |
 
 The `ha_room_properties/panel/*` commands belong to the panel and the room
 card. They are internal and may change.

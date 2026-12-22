@@ -72,8 +72,12 @@ class FieldSpec:
     # Label of a field of an own type (built-in fields are translated)
     label: str | None = None
 
-    def default_value(self, options: Mapping[str, Any]) -> Any:
-        """Return the default, resolved against the global options."""
+    def default_value(self, options: Mapping[str, Any], type_key: str | None = None) -> Any:
+        """Return the default: the user's for this type, else the built-in one."""
+        if type_key is not None:
+            own = (options.get("field_defaults") or {}).get(type_key, {}).get(self.key)
+            if own is not None:
+                return own
         if callable(self.default):
             return self.default(options)
         return self.default
@@ -659,7 +663,7 @@ def resolved(
     values = {spec.key: attributes.get(spec.key) for spec in ptype.fields}
     for spec in ptype.fields:
         if values[spec.key] is None:
-            values[spec.key] = spec.default_value(options)
+            values[spec.key] = spec.default_value(options, ptype.key)
     if ptype.derive is not None:
         for key, value in ptype.derive(values).items():
             if values.get(key) is None or key in ("u_value", "g_value", "openable"):

@@ -85,13 +85,20 @@ const STRINGS = {
     elementsN: (n) => `${n} ${n === 1 ? "Element" : "Elemente"}`,
     addOwn: "Eigene Eigenschaft",
     deleteType: "Eigene Eigenschaft löschen? Ihre Elemente bleiben gespeichert, werden aber nicht mehr angezeigt.",
-    windowDefaults: "Vorgaben für Fenster",
+    fieldsAndDefaults: "Felder und Vorgaben",
+    builtinFieldsHint: "Die Felder eingebauter Eigenschaften sind fest. Eine Vorgabe gilt, solange bei einem Element nichts eingetragen ist.",
+    ownFieldsHint: "Eine Vorgabe gilt, solange bei einem Element nichts eingetragen ist.",
+    defaults: "Vorgaben",
+    defaultOf: (label) => `Vorgabe: ${label}`,
+    builtinDefault: (v) => `Ohne eigene Vorgabe: ${v}`,
+    noDefault: "keine",
+    requiredShort: "Pflicht",
+    allowedShort: "erlaubt",
+    entitiesShort: "Entitäten",
+    close: "Schließen",
     defaultGlazing: "Standard-Verglasung",
-    attributeFor: (label) => `Attribut für ${label}`,
-    attributeHint: "Name des Attributs an Kontakten und Rollläden (customize). Leer = nicht einlesen.",
-    reading: "Einlesen",
-    sourcesLabel: "Quellen",
-    nameWords: "Eigene Wörter, die aus Gerätenamen entfernt werden (mit Komma)",
+    sourcesHint: "Welche Integrationen gelesen werden und ob Eindeutiges ohne Nachfrage übernommen wird, stellst du bei der Integration ein:",
+    sourcesLink: "Raumeigenschaften › Konfigurieren",
     saved: "Gespeichert.",
     typeName: "Name",
     cardinality: "Wie oft je Bereich",
@@ -181,13 +188,20 @@ const STRINGS = {
     elementsN: (n) => `${n} ${n === 1 ? "element" : "elements"}`,
     addOwn: "Own property",
     deleteType: "Delete this own property? Its elements stay stored but are no longer shown.",
-    windowDefaults: "Defaults for windows",
+    fieldsAndDefaults: "Fields and defaults",
+    builtinFieldsHint: "The fields of built-in properties are fixed. A default applies as long as nothing is entered at an element.",
+    ownFieldsHint: "A default applies as long as nothing is entered at an element.",
+    defaults: "Defaults",
+    defaultOf: (label) => `Default: ${label}`,
+    builtinDefault: (v) => `Without own default: ${v}`,
+    noDefault: "none",
+    requiredShort: "required",
+    allowedShort: "allowed",
+    entitiesShort: "entities",
+    close: "Close",
     defaultGlazing: "Default glazing",
-    attributeFor: (label) => `Attribute for ${label.toLowerCase()}`,
-    attributeHint: "Name of the attribute at contacts and blinds (customize). Empty = do not read.",
-    reading: "Reading",
-    sourcesLabel: "Sources",
-    nameWords: "Own words removed from device names (comma separated)",
+    sourcesHint: "Which integrations are read and whether clear findings are taken without asking is set at the integration:",
+    sourcesLink: "Room properties › Configure",
     saved: "Saved.",
     typeName: "Name",
     cardinality: "How often per area",
@@ -208,7 +222,8 @@ const STRINGS = {
 };
 
 function t(hass) {
-  return (hass && String(hass.language || "").startsWith("de")) ? STRINGS.de : STRINGS.en;
+  // Missing German texts fall back to English
+  return (hass && String(hass.language || "").startsWith("de")) ? { ...STRINGS.en, ...STRINGS.de } : STRINGS.en;
 }
 
 function esc(value) {
@@ -745,18 +760,21 @@ class RpTypeEditor extends HTMLElement {
     const s = t(this.hass);
     this.keyHandler = (event) => { if (event.key === "Escape") this.remove(); };
     document.addEventListener("keydown", this.keyHandler);
-    const title = this.mode === "window" ? s.windowDefaults : (this.definition?.key ? this.definition.name : s.newType);
+    const title = this.row ? this.row.label : s.newType;
     this.shadowRoot.innerHTML = `<style>${BASE_CSS}${SHEET_CSS}
       .field { border: 1px solid var(--divider-color); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
       .field .btn { align-self: flex-end; }
       h3 { margin: 8px 0 0; font-size: 16px; font-weight: 500; }
+      ul.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+      ul.list li { display: flex; flex-direction: column; gap: 1px; padding: 6px 0; border-bottom: 1px solid var(--divider-color); }
     </style>
     <div class="back"><div class="sheet" role="dialog" aria-label="${esc(title)}">
       <div class="top"><h2>${esc(title)}</h2><button class="icon" data-action="close" aria-label="${esc(s.cancel)}">${icon(ICON_CLOSE)}</button></div>
       <div class="head"></div>
       <div class="fields"></div>
       <div class="error" role="alert"></div>
-      ${this.mode === "window" ? "" : `<p class="muted">${esc(s.ownHint)} <a href="${LIST_URL}" target="_blank" rel="noopener noreferrer">${esc(s.list)} ↗</a></p>`}
+      <div class="defaults"></div>
+      ${this.row?.builtin ? "" : `<p class="muted">${esc(s.ownHint)} <a href="${LIST_URL}" target="_blank" rel="noopener noreferrer">${esc(s.list)} ↗</a></p>`}
       <div class="actions">
         <button class="btn primary" data-action="save">${esc(s.save)}</button>
         <button class="btn plain" data-action="close">${esc(s.cancel)}</button>
@@ -765,8 +783,9 @@ class RpTypeEditor extends HTMLElement {
     this.shadowRoot.querySelector(".back").addEventListener("click", (event) => { if (event.target.classList.contains("back")) this.remove(); });
     this.shadowRoot.querySelectorAll("[data-action]").forEach((node) => node.addEventListener("click", () => this.onAction(node.dataset.action)));
     await loadForm();
-    if (this.mode === "window") this.renderWindow();
+    if (this.row?.builtin) this.renderBuiltin();
     else this.renderType();
+    if (this.row) this.renderDefaults();
   }
 
   disconnectedCallback() {
@@ -783,23 +802,63 @@ class RpTypeEditor extends HTMLElement {
     return form;
   }
 
-  renderWindow() {
+  fieldFacts(field) {
     const s = t(this.hass);
-    const view = this.view;
-    const state = RpData.get(this.hass).state;
-    const windowType = state?.typeMap.window;
-    const fieldLabel = (key) => (windowType?.fields.find((f) => f.name === key)?.label || key).split(" (")[0];
-    const keys = Object.keys(view.settings.attribute_names);
-    this.values = { glazing: view.settings.glazing, ...Object.fromEntries(keys.map((k) => [`attr_${k}`, view.settings.attribute_names[k]])) };
-    const schema = [
-      { name: "glazing", required: true, selector: { select: { options: view.glazing, mode: "dropdown" } } },
-      ...keys.map((k) => ({ name: `attr_${k}`, selector: { text: {} } })),
-    ];
-    const labels = { glazing: s.defaultGlazing, ...Object.fromEntries(keys.map((k) => [`attr_${k}`, s.attributeFor(fieldLabel(k))])) };
-    const helpers = { [`attr_${keys[0]}`]: s.attributeHint };
-    const form = this.form(schema, this.values, labels, helpers);
-    form.addEventListener("value-changed", (event) => { this.values = event.detail.value; form.data = this.values; });
-    this.shadowRoot.querySelector(".head").appendChild(form);
+    const facts = [field.kind_label];
+    if (field.unit) facts.push(field.unit);
+    if (field.min !== null && field.max !== null && field.kind === "number") facts.push(`${field.min}…${field.max}`);
+    if (field.required) facts.push(s.requiredShort);
+    if (field.allowed.length) facts.push(`${s.allowedShort}: ${field.allowed.join(", ")}`);
+    if (field.domains.length) facts.push(`${s.entitiesShort}: ${field.domains.join(", ")}`);
+    return facts.join(" · ");
+  }
+
+  renderBuiltin() {
+    const s = t(this.hass);
+    const head = this.shadowRoot.querySelector(".head");
+    let html = `<h3>${esc(s.fieldsAndDefaults)}</h3><p class="muted">${esc(s.builtinFieldsHint)}</p><ul class="list">`;
+    for (const field of this.row.fields) {
+      html += `<li><span>${esc(field.label)}</span><span class="muted">${esc(this.fieldFacts(field))}</span></li>`;
+    }
+    head.innerHTML = html + "</ul>";
+  }
+
+  shown(field, value) {
+    if (value === null || value === undefined) return t(this.hass).noDefault;
+    const select = field.selector.select;
+    if (select) return (select.options.find((o) => o.value === value) || { label: value }).label;
+    if (typeof value === "boolean") return value ? t(this.hass).yes : t(this.hass).no;
+    return field.unit ? `${value} ${field.unit}` : String(value);
+  }
+
+  renderDefaults() {
+    const s = t(this.hass);
+    const fields = this.row.fields.filter((f) => f.can_default);
+    if (!fields.length) return;
+    const box = this.shadowRoot.querySelector(".defaults");
+    box.innerHTML = `<h3>${esc(s.defaults)}</h3>${this.row.builtin ? "" : `<p class="muted">${esc(s.ownFieldsHint)}</p>`}`;
+    this.defaultValues = Object.fromEntries(fields.map((f) => [f.name, f.own_default ?? undefined]));
+    const schema = fields.map((f) => {
+      const selector = f.kind === "bool"
+        ? { select: { options: [{ value: "true", label: s.yes }, { value: "false", label: s.no }], mode: "dropdown" } }
+        : f.selector;
+      return { name: f.name, selector };
+    });
+    const values = Object.fromEntries(Object.entries(this.defaultValues).map(([k, v]) => [k, typeof v === "boolean" ? String(v) : v]));
+    const labels = Object.fromEntries(fields.map((f) => [f.name, f.label]));
+    const helpers = Object.fromEntries(fields.map((f) => [f.name, s.builtinDefault(this.shown(f, f.builtin_default))]));
+    const form = this.form(schema, values, labels, helpers);
+    form.addEventListener("value-changed", (event) => {
+      form.data = event.detail.value;
+      const next = {};
+      for (const f of fields) {
+        let v = event.detail.value[f.name];
+        if (f.kind === "bool" && typeof v === "string") v = v === "true";
+        next[f.name] = v === "" ? undefined : v;
+      }
+      this.defaultValues = next;
+    });
+    box.appendChild(form);
   }
 
   renderType() {
@@ -870,14 +929,19 @@ class RpTypeEditor extends HTMLElement {
     const s = t(this.hass);
     const data = RpData.get(this.hass);
     try {
-      if (this.mode === "window") {
-        const names = {};
-        for (const [key, value] of Object.entries(this.values)) if (key.startsWith("attr_")) names[key.slice(5)] = value || "";
-        await data.call("settings", { settings: { glazing: this.values.glazing, attribute_names: names }, language: this.hass.language });
-      } else {
+      if (!this.row?.builtin) {
         const definition = { ...this.values, fields: this.fieldValues };
         if (this.definition?.key) definition.key = this.definition.key;
         await data.call("type_save", { definition, language: this.hass.language });
+      }
+      if (this.row && this.defaultValues) {
+        const defaults = {};
+        for (const f of this.row.fields.filter((x) => x.can_default)) {
+          // Removed fields of an own type are left out
+          if (!this.row.builtin && !this.fieldValues.some((x) => x.key === f.name)) continue;
+          defaults[f.name] = this.defaultValues[f.name] ?? null;
+        }
+        await data.call("type_defaults", { key: this.row.key, defaults, language: this.hass.language });
       }
       if (this.onSaved) this.onSaved();
       await data.load(true);
@@ -1110,19 +1174,15 @@ class RoomPropertiesPanel extends HTMLElement {
     let html = `<div class="toolbar"><h2>${esc(s.properties)}</h2><button class="btn primary" data-do="add">${icon(ICON_PLUS)}${esc(s.addOwn)}</button></div>`;
     html += `<p class="muted">${esc(s.propertiesHint)} <a href="${LIST_URL}" target="_blank" rel="noopener noreferrer">${esc(s.list)} ↗</a></p>`;
     for (const type of view.types) {
-      const facts = [type.builtin ? s.builtin : s.own, s.fieldsN(type.fields)];
+      const facts = [type.builtin ? s.builtin : s.own, s.fieldsN(type.field_count)];
       if (type.elements) facts.push(s.elementsN(type.elements));
       html += `<div class="item"><label class="check"><input type="checkbox" data-key="${esc(type.key)}" ${type.enabled ? "checked" : ""}>`;
       html += `<span class="text"><span>${esc(type.label)}</span><span class="muted">${esc(facts.join(" · "))}</span></span></label>`;
-      if (type.key === "window") html += `<button class="btn" data-edit="window">${icon(ICON_EDIT)}${esc(s.windowDefaults)}</button>`;
-      if (!type.builtin) {
-        html += `<button class="btn" data-edit="${esc(type.key)}">${icon(ICON_EDIT)}${esc(s.edit)}</button>`;
-        html += `<button class="btn danger" data-delete="${esc(type.key)}">${esc(s.delete)}</button>`;
-      }
+      html += `<button class="btn" data-edit="${esc(type.key)}">${icon(ICON_EDIT)}${esc(s.edit)}</button>`;
+      if (!type.builtin) html += `<button class="btn danger" data-delete="${esc(type.key)}">${esc(s.delete)}</button>`;
       html += `</div>`;
     }
-    html += `<h3 class="sub">${esc(s.reading)}</h3><div class="settings"></div>`;
-    html += `<div class="actions"><button class="btn" data-do="settings">${esc(s.save)}</button><span class="muted saved" role="status"></span></div>`;
+    html += `<p class="muted">${esc(s.sourcesHint)} <a href="/config/integrations/integration/ha_room_properties">${esc(s.sourcesLink)}</a></p>`;
     html += `<p class="error warn" role="alert"></p>`;
     main.innerHTML = html;
     const fail = (err) => { main.querySelector(".error").textContent = s.errors[err.code] || err.message || String(err); };
@@ -1135,20 +1195,18 @@ class RoomPropertiesPanel extends HTMLElement {
         fail(err);
       }
     }));
-    const sheet = (mode, definition) => {
+    const sheet = (row) => {
       const editor = document.createElement("rp-type-editor");
       editor.hass = this._hass;
       editor.view = view;
-      editor.mode = mode;
-      editor.definition = definition;
+      editor.row = row;
+      editor.definition = row?.definition || null;
       editor.onSaved = () => { if (this.view === "types") this.renderTypes(main); };
       showSheet(editor);
     };
-    main.querySelector('[data-do="add"]').addEventListener("click", () => sheet("type", null));
+    main.querySelector('[data-do="add"]').addEventListener("click", () => sheet(null));
     main.querySelectorAll("[data-edit]").forEach((node) => node.addEventListener("click", () => {
-      const key = node.dataset.edit;
-      if (key === "window") sheet("window");
-      else sheet("type", view.types.find((x) => x.key === key).definition);
+      sheet(view.types.find((x) => x.key === node.dataset.edit));
     }));
     main.querySelectorAll("[data-delete]").forEach((node) => node.addEventListener("click", async () => {
       if (!window.confirm(s.deleteType)) return;
@@ -1160,27 +1218,6 @@ class RoomPropertiesPanel extends HTMLElement {
         fail(err);
       }
     }));
-    // Reading: sources and name words
-    await loadForm();
-    let values = { sources: view.settings.sources, name_words: view.settings.name_words };
-    const form = document.createElement("ha-form");
-    form.hass = this._hass;
-    form.computeLabel = (item) => ({ sources: s.sourcesLabel, name_words: s.nameWords }[item.name]);
-    form.schema = [
-      { name: "sources", selector: { select: { options: view.sources, multiple: true, mode: "list" } } },
-      { name: "name_words", selector: { text: {} } },
-    ];
-    form.data = values;
-    form.addEventListener("value-changed", (event) => { values = event.detail.value; form.data = values; });
-    main.querySelector(".settings").appendChild(form);
-    main.querySelector('[data-do="settings"]').addEventListener("click", async () => {
-      try {
-        await data.call("settings", { settings: values, language: this._hass.language });
-        main.querySelector(".saved").textContent = s.saved;
-      } catch (err) {
-        fail(err);
-      }
-    });
   }
 
   renderIncomplete(main) {

@@ -80,3 +80,28 @@ def test_only_query_is_public() -> None:
     for old in ("get_windows", "get_shading", "get_climate", "get_ventilation", "get_elements", "Window"):
         assert not hasattr(api, old)
     assert all(hasattr(api, name) for name in api.__all__)
+
+
+def test_own_defaults_resolve() -> None:
+    from custom_components.ha_room_properties.property_types import BUILTIN_TYPES, resolved
+
+    window = BUILTIN_TYPES["window"]
+    assert resolved(window, {}, {})["tilt"] == 90
+    assert resolved(window, {}, {"field_defaults": {"window": {"tilt": 80}}})["tilt"] == 80
+    assert resolved(window, {"tilt": 30}, {"field_defaults": {"window": {"tilt": 80}}})["tilt"] == 30
+
+
+async def test_subscribe_by_type(hass: HomeAssistant, areas) -> None:
+    entry = await setup_entry(hass)
+    windows: list = []
+    every: list = []
+    remove = api.async_subscribe(hass, windows.append, ["Fenster", "Unsinn"])
+    api.async_subscribe(hass, every.append)
+    add_element(entry, {"type": "climate", "scope": "room", "area_ids": [areas["Bad"]], "attributes": {"climate_entity": "climate.bad"}})
+    await hass.async_block_till_done()
+    # Only those who asked for heating hear of a new thermostat
+    assert windows == [] and len(every) == 1
+    add_element(entry, {"type": "window", "scope": "room", "area_ids": [areas["Bad"]], "attributes": {"azimuth": 90, "tilt": 90}})
+    await hass.async_block_till_done()
+    assert len(windows) == 1 and "window" in windows[0].types
+    remove()

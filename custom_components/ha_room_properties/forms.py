@@ -131,7 +131,7 @@ def type_view(hub: RoomProperties, ptype: PropertyType, labels: Labels, type_lab
                 "required_if": list(spec.required_if) if spec.required_if else None,
                 "shown_if": [spec.shown_if[0], list(spec.shown_if[1])] if spec.shown_if else None,
                 "required_in": list(SCOPE_REQUIRED.get((ptype.key, spec.key), ())),
-                "default": spec.default_value(hub.entry.options),
+                "default": spec.default_value(hub.entry.options, ptype.key),
             }
         )
     return {

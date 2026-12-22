@@ -1,6 +1,6 @@
-"""Setting up and the options: global settings and the property types.
+"""Setting up and the options: which sources are read and how.
 
-The elements themselves are kept in the panel (panel.py).
+The elements, the property types and their defaults are kept in the panel.
 """
 
 from __future__ import annotations
@@ -16,15 +16,18 @@ from homeassistant.config_entries import (
     OptionsFlow,
 )
 from homeassistant.core import callback
+from homeassistant.data_entry_flow import section
 from homeassistant.helpers import selector as sel
 
 from . import merge
 from .const import (
     CONF_ATTRIBUTE_NAMES,
+    CONF_AUTO_ADD,
     CONF_CUSTOM_TYPES,
     CONF_ENABLED_TYPES,
     CONF_GLAZING,
     CONF_NAME_WORDS,
+    CONF_SOURCES,
     DEFAULT_ATTRIBUTE_NAMES,
     DEFAULT_GLAZING,
     DOMAIN,
@@ -33,12 +36,14 @@ from .const import (
     GLAZING,
     NAME,
     PANEL_URL,
+    SECTION_ATTRIBUTES,
 )
 from .labels import TYPE_LABELS, language
 from .property_types import (
     BUILTIN_TYPES,
     all_types,
 )
+from .sources import READERS
 from .sources.base import GUESS
 from .sources.hmip import HMIP_DOMAIN
 from .suggestions import draft_hub
@@ -96,6 +101,47 @@ def overview(hub: Any, plan: merge.Plan) -> dict[str, str]:
     }
 
 
+def _sources_schema(options: dict[str, Any]) -> dict[Any, Any]:
+    """Return the fields of the sources: the same in setup and options."""
+    names = {**DEFAULT_ATTRIBUTE_NAMES, **(options.get(CONF_ATTRIBUTE_NAMES) or {})}
+    text = sel.TextSelector()
+    return {
+        vol.Required(CONF_SOURCES, default=list(options.get(CONF_SOURCES, [r.key for r in READERS]))): sel.SelectSelector(
+            sel.SelectSelectorConfig(
+                options=[r.key for r in READERS],
+                multiple=True,
+                translation_key="sources",
+                mode=sel.SelectSelectorMode.LIST,
+            )
+        ),
+        vol.Required(CONF_AUTO_ADD, default=options.get(CONF_AUTO_ADD, True)): sel.BooleanSelector(),
+        vol.Optional(CONF_NAME_WORDS, description={"suggested_value": options.get(CONF_NAME_WORDS, "")}): text,
+        vol.Required(SECTION_ATTRIBUTES): section(
+            vol.Schema(
+                {
+                    vol.Optional(key, description={"suggested_value": names[key]}): text
+                    for key in DEFAULT_ATTRIBUTE_NAMES
+                }
+            ),
+            {"collapsed": True},
+        ),
+    }
+
+
+def _sources_options(user_input: dict[str, Any]) -> dict[str, Any]:
+    """Return the options of the sources from a form."""
+    attributes = user_input.get(SECTION_ATTRIBUTES) or {}
+    return {
+        CONF_SOURCES: list(user_input.get(CONF_SOURCES) or []),
+        CONF_AUTO_ADD: bool(user_input.get(CONF_AUTO_ADD, True)),
+        CONF_NAME_WORDS: str(user_input.get(CONF_NAME_WORDS) or "").strip(),
+        # An empty name: this value is not read
+        CONF_ATTRIBUTE_NAMES: {
+            key: str(attributes.get(key) or "").strip() for key in DEFAULT_ATTRIBUTE_NAMES
+        },
+    }
+
+
 class RoomPropertiesConfigFlow(ConfigFlow, domain=DOMAIN):
     """Set up: global settings; the elements are then taken in the panel."""
 
@@ -117,9 +163,8 @@ class RoomPropertiesConfigFlow(ConfigFlow, domain=DOMAIN):
             options = {
                 CONF_GLAZING: user_input.get(CONF_GLAZING, DEFAULT_GLAZING),
                 CONF_ENABLED_TYPES: list(user_input.get(CONF_ENABLED_TYPES, list(BUILTIN_TYPES))),
-                CONF_ATTRIBUTE_NAMES: dict(DEFAULT_ATTRIBUTE_NAMES),
-                CONF_NAME_WORDS: "",
                 CONF_CUSTOM_TYPES: [],
+                **_sources_options(user_input),
             }
             return self.async_create_entry(
                 title=NAME if lang == "en" else "Raumeigenschaften", data={}, options=options
@@ -134,6 +179,7 @@ class RoomPropertiesConfigFlow(ConfigFlow, domain=DOMAIN):
                     vol.Required(
                         CONF_ENABLED_TYPES, default=list(BUILTIN_TYPES)
                     ): _type_choice({}, lang),
+                    **_sources_schema({}),
                 }
             ),
             description_placeholders=overview(hub, hub.make_plan()),
@@ -141,8 +187,14 @@ class RoomPropertiesConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class RoomPropertiesOptionsFlow(OptionsFlow):
-    """Properties and settings are kept in the panel; this only points there."""
+    """Which sources are read; the properties themselves are in the panel."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Tell where the properties are managed."""
-        return self.async_abort(reason="use_panel", description_placeholders={"panel": f"/{PANEL_URL}?view=types"})
+        """Change the sources."""
+        if user_input is not None:
+            return self.async_create_entry(data={**self.config_entry.options, **_sources_options(user_input)})
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema(_sources_schema(dict(self.config_entry.options))),
+            description_placeholders={"panel": f"/{PANEL_URL}?view=types"},
+        )

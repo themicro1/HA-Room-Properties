@@ -351,3 +351,26 @@ def merge_into(target: Element, draft: Element, now: str) -> Element:
             continue
         target = with_values(target, {key: value}, draft.source_of(key) or SOURCE_USER, now)
     return with_sources(target, list(draft.sources))
+
+
+# Sources that only guess from entities; their new elements are always asked
+ASKED_ORIGINS = frozenset({"entities"})
+
+
+def clear_new(found: Plan) -> list[Element]:
+    """Return the new elements taken without asking.
+
+    Clear means: from an integration that keeps rooms (not guessed from
+    entities), certain, in one area and not possibly the same as another.
+    """
+    same = {p.element_id for p in found.proposals if p.kind == SAME}
+    same |= {p.other_id for p in found.proposals if p.kind == SAME and p.other_id}
+    return [
+        draft
+        for key, draft in found.drafts.items()
+        if found.confidence.get(key) == CERTAIN
+        and key not in found.unsure_area
+        and key not in same
+        and draft.area_ids
+        and not (found.origins.get(key, set()) & ASKED_ORIGINS)
+    ]

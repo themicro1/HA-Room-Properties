@@ -3,13 +3,32 @@
     "step": {
       "user": {
         "title": "Set up room properties",
-        "description": "Found: **{found}** elements ({origins}).\nBy kind: {types}.\n\nAfter setup you take them in the panel \"Room properties\" in the sidebar: everything clear in one click, duplicates and unclear ones one by one.",
+        "description": "Found: **{found}** elements ({origins}).\nBy kind: {types}.\n\nWhat is still open afterwards is in the panel \"Room properties\" in the sidebar under \"Suggestions\".",
         "data": {
           "glazing": "Default glazing",
-          "enabled_types": "Properties in use"
+          "enabled_types": "Properties in use",
+          "sources": "Sources",
+          "auto_add": "Take clear findings without asking",
+          "name_words": "Words removed from device names"
         },
         "data_description": {
-          "enabled_types": "Can be changed later in the panel \"Room properties\" under \"Properties\", also own properties."
+          "enabled_types": "Can be changed later in the panel \"Room properties\" under \"Properties\", also own properties and defaults.",
+          "sources": "These integrations are read all the time, not only at setup. What is new or changes there arrives here.",
+          "auto_add": "New elements from integrations with own rooms (e.g. HA HMIP Thermostate) that belong to exactly one area and cannot be duplicates are taken directly. Possible duplicates, unclear areas, different values and anything from single entities goes to \"Suggestions\".",
+          "name_words": "Comma separated, e.g. contact, sensor. Used when a device name becomes an element name."
+        },
+        "sections": {
+          "attributes": {
+            "name": "Attribute names at entities",
+            "description": "For the source \"entities\": which attributes (customize) at contacts and blinds values are read from. Empty = do not read.",
+            "data": {
+              "azimuth": "Direction",
+              "tilt": "Tilt",
+              "glazing": "Glazing",
+              "width_m": "Width",
+              "height_m": "Height"
+            }
+          }
         }
       }
     },
@@ -20,11 +39,32 @@
   "options": {
     "step": {
       "init": {
-        "title": "Room properties"
+        "title": "Sources",
+        "description": "What Room properties reads from. Switching properties on and off, own properties and defaults are in the panel under **[Properties]({panel})**.",
+        "data": {
+          "sources": "Sources",
+          "auto_add": "Take clear findings without asking",
+          "name_words": "Words removed from device names"
+        },
+        "data_description": {
+          "sources": "These integrations are read all the time, not only at setup. What is new or changes there arrives here.",
+          "auto_add": "New elements from integrations with own rooms (e.g. HA HMIP Thermostate) that belong to exactly one area and cannot be duplicates are taken directly. Possible duplicates, unclear areas, different values and anything from single entities goes to \"Suggestions\".",
+          "name_words": "Comma separated, e.g. contact, sensor. Used when a device name becomes an element name."
+        },
+        "sections": {
+          "attributes": {
+            "name": "Attribute names at entities",
+            "description": "For the source \"entities\": which attributes (customize) at contacts and blinds values are read from. Empty = do not read.",
+            "data": {
+              "azimuth": "Direction",
+              "tilt": "Tilt",
+              "glazing": "Glazing",
+              "width_m": "Width",
+              "height_m": "Height"
+            }
+          }
+        }
       }
-    },
-    "abort": {
-      "use_panel": "Switching properties on and off, own properties, window defaults and reading are in the panel \"Room properties\" in the sidebar under **[Properties]({panel})**."
     }
   },
   "issues": {

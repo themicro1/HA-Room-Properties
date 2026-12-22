@@ -3,13 +3,32 @@
     "step": {
       "user": {
         "title": "Raumeigenschaften einrichten",
-        "description": "Gefunden: **{found}** Elemente ({origins}).\nNach Art: {types}.\n\nNach dem Einrichten übernimmst du sie im Panel „Raumeigenschaften“ in der Seitenleiste: alles Eindeutige mit einem Klick, Doppelte und Unklares einzeln.",
+        "description": "Gefunden: **{found}** Elemente ({origins}).\nNach Art: {types}.\n\nWas danach noch offen ist, findest du im Panel „Raumeigenschaften“ in der Seitenleiste unter „Vorschläge“.",
         "data": {
           "glazing": "Standard-Verglasung",
-          "enabled_types": "Eigenschaften in Gebrauch"
+          "enabled_types": "Eigenschaften in Gebrauch",
+          "sources": "Quellen",
+          "auto_add": "Eindeutiges ohne Nachfrage übernehmen",
+          "name_words": "Wörter, die aus Gerätenamen entfernt werden"
         },
         "data_description": {
-          "enabled_types": "Später im Panel „Raumeigenschaften“ unter „Eigenschaften“ änderbar, dort auch eigene Eigenschaften."
+          "enabled_types": "Später im Panel „Raumeigenschaften“ unter „Eigenschaften“ änderbar, dort auch eigene Eigenschaften und Vorgaben.",
+          "sources": "Diese Integrationen werden laufend gelesen, nicht nur beim Einrichten. Was dort neu ist oder sich ändert, kommt hier an.",
+          "auto_add": "Neue Elemente aus Integrationen mit eigenen Räumen (z. B. HA HMIP Thermostate), die genau einem Bereich zugeordnet sind und nicht doppelt sein können, werden direkt übernommen. Mögliche Doppelte, unklare Bereiche, abweichende Werte und alles aus einzelnen Entitäten landet unter „Vorschläge“.",
+          "name_words": "Mit Komma getrennt, z. B. Kontakt, Sensor. Gilt, wenn aus einem Gerätenamen ein Elementname wird."
+        },
+        "sections": {
+          "attributes": {
+            "name": "Attributnamen an Entitäten",
+            "description": "Für die Quelle „Entitäten“: aus welchen Attributen (customize) an Kontakten und Rollläden Werte gelesen werden. Leer = nicht lesen.",
+            "data": {
+              "azimuth": "Richtung",
+              "tilt": "Neigung",
+              "glazing": "Verglasung",
+              "width_m": "Breite",
+              "height_m": "Höhe"
+            }
+          }
         }
       }
     },
@@ -20,11 +39,32 @@
   "options": {
     "step": {
       "init": {
-        "title": "Raumeigenschaften"
+        "title": "Quellen",
+        "description": "Woraus Raumeigenschaften liest. Eigenschaften an- und abwählen, eigene anlegen und Vorgaben setzen geht im Panel unter **[Eigenschaften]({panel})**.",
+        "data": {
+          "sources": "Quellen",
+          "auto_add": "Eindeutiges ohne Nachfrage übernehmen",
+          "name_words": "Wörter, die aus Gerätenamen entfernt werden"
+        },
+        "data_description": {
+          "sources": "Diese Integrationen werden laufend gelesen, nicht nur beim Einrichten. Was dort neu ist oder sich ändert, kommt hier an.",
+          "auto_add": "Neue Elemente aus Integrationen mit eigenen Räumen (z. B. HA HMIP Thermostate), die genau einem Bereich zugeordnet sind und nicht doppelt sein können, werden direkt übernommen. Mögliche Doppelte, unklare Bereiche, abweichende Werte und alles aus einzelnen Entitäten landet unter „Vorschläge“.",
+          "name_words": "Mit Komma getrennt, z. B. Kontakt, Sensor. Gilt, wenn aus einem Gerätenamen ein Elementname wird."
+        },
+        "sections": {
+          "attributes": {
+            "name": "Attributnamen an Entitäten",
+            "description": "Für die Quelle „Entitäten“: aus welchen Attributen (customize) an Kontakten und Rollläden Werte gelesen werden. Leer = nicht lesen.",
+            "data": {
+              "azimuth": "Richtung",
+              "tilt": "Neigung",
+              "glazing": "Verglasung",
+              "width_m": "Breite",
+              "height_m": "Höhe"
+            }
+          }
+        }
       }
-    },
-    "abort": {
-      "use_panel": "Eigenschaften an- und abwählen, eigene anlegen, Vorgaben für Fenster und das Einlesen findest du im Panel „Raumeigenschaften“ in der Seitenleiste unter **[Eigenschaften]({panel})**."
     }
   },
   "issues": {

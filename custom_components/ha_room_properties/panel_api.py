@@ -37,7 +37,7 @@ def async_register_panel_commands(hass: HomeAssistant) -> None:
     """Register the commands of the panel."""
     for command in (
         ws_state, ws_save, ws_delete, ws_suggestions, ws_answer, ws_accept_all, ws_unignore, ws_rescan,
-        ws_types, ws_type_enable, ws_type_save, ws_type_delete, ws_settings,
+        ws_types, ws_type_enable, ws_type_save, ws_type_delete, ws_type_defaults,
     ):  # fmt: skip
         websocket_api.async_register_command(hass, command)
 
@@ -240,7 +240,6 @@ async def _types_view(hass: HomeAssistant, hub: RoomProperties, lang: str) -> di
         CARDINALITY_SINGLE,
         CUSTOM_FIELD_KINDS,
     )
-    from .sources import READERS
 
     labels = await _labels(hass, lang)
     names = TYPE_LABELS[language(lang)]
@@ -250,31 +249,48 @@ async def _types_view(hass: HomeAssistant, hub: RoomProperties, lang: str) -> di
     used = {}
     for element in hub.elements.values():
         used[element.type] = used.get(element.type, 0) + 1
+    kind_labels = {k: labels.raw(f"field_kind.options.{k}", k) for k in ("number", "text", "bool", "select", "entity", "entities")}
     types = []
     for key, ptype in hub.all_types.items():
+        label = names.get(key) if ptype.builtin else (ptype.name or key)
+        view = type_view(hub, ptype, labels, label)
+        fields = []
+        for spec, field in zip(ptype.fields, view["fields"], strict=True):
+            select = field["selector"].get("select") or {}
+            fields.append(
+                {
+                    "name": spec.key,
+                    "label": field["label"],
+                    "description": field["description"],
+                    "kind": spec.kind,
+                    "kind_label": kind_labels.get(spec.kind, labels.raw("field_kind.options.elements", spec.kind)),
+                    "unit": spec.unit,
+                    "min": spec.min,
+                    "max": spec.max,
+                    "required": spec.required,
+                    "allowed": [o["label"] for o in select.get("options", [])] if spec.kind == "select" else [],
+                    "domains": list(spec.domains),
+                    "selector": field["selector"],
+                    "can_default": type_admin.can_default(spec),
+                    "builtin_default": type_admin.builtin_default(ptype, spec),
+                    "own_default": type_admin.own_default(options, ptype, spec),
+                }
+            )
         types.append(
             {
                 "key": key,
-                "label": names.get(key) if ptype.builtin else (ptype.name or key),
+                "label": label,
                 "icon": ptype.icon,
                 "builtin": ptype.builtin,
                 "enabled": key in enabled,
-                "fields": len(ptype.fields),
+                "field_count": len(ptype.fields),
+                "fields": fields,
                 "elements": used.get(key, 0),
                 "definition": definitions.get(key) if key.startswith(CUSTOM_PREFIX) else None,
             }
         )
-    window = hub.all_types.get("window")
-    glazing_field = window.field("glazing") if window else None
     return {
         "types": types,
-        "settings": type_admin.settings_of(options, [r.key for r in READERS]),
-        "sources": _choices(labels, "sources", [r.key for r in READERS]),
-        "glazing": [
-            {"value": v, "label": labels.option(window, glazing_field, v)}
-            for v in (glazing_field.options if glazing_field else ())
-            if v != "custom"
-        ],
         "kinds": _choices(labels, "field_kind", list(CUSTOM_FIELD_KINDS)),
         "cardinality": _choices(labels, "cardinality", [CARDINALITY_MULTIPLE, CARDINALITY_SINGLE]),
         "scopes": [{"value": s, "label": labels.scope(s)} for s in type_admin.SCOPES],
@@ -345,9 +361,14 @@ async def ws_type_delete(hass: HomeAssistant, connection: websocket_api.ActiveCo
 
 @websocket_api.require_admin
 @websocket_api.websocket_command(
-    {vol.Required("type"): f"{P}/settings", vol.Required("settings"): dict, vol.Optional("language"): str}
+    {
+        vol.Required("type"): f"{P}/type_defaults",
+        vol.Required("key"): str,
+        vol.Required("defaults"): dict,
+        vol.Optional("language"): str,
+    }
 )
 @websocket_api.async_response
-async def ws_settings(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    """Change the default glazing, the attribute names, the sources or the name words."""
-    await _apply(hass, connection, msg, lambda o: type_admin.save_settings(o, msg["settings"]))
+async def ws_type_defaults(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Set the user's defaults of a type's fields; an empty value removes one."""
+    await _apply(hass, connection, msg, lambda o: type_admin.save_defaults(o, msg["key"], msg["defaults"]))

@@ -32,7 +32,9 @@ Home Assistant kennt Bereiche, aber keine Fenster, keine Heizart und keine Lüft
 
 ## Eigenschaften
 
-Im Panel unter **Eigenschaften** schaltest du jede mit einem Häkchen an oder ab, legst eigene an, änderst oder löschst sie. Dort stehen auch die Vorgaben für Fenster (Standard-Verglasung, Namen der customize-Attribute) und die Quellen. Abgeschaltete behalten ihre Daten. „Konfigurieren“ bei der Integration verweist nur noch dorthin.
+Im Panel unter **Eigenschaften** schaltest du jede mit einem Häkchen an oder ab und legst eigene an. Jede Eigenschaft öffnet sich mit **Bearbeiten** gleich: Felder mit Art, Einheit, Bereich und erlaubten Werten sowie deine **Vorgaben** (z. B. Verglasung oder Neigung bei Fenstern). Eine Vorgabe gilt, solange bei einem Element nichts eingetragen ist. Eingebaute Felder sind fest, eigene Eigenschaften lassen sich ganz ändern oder löschen. Abgeschaltete behalten ihre Daten.
+
+Die **Quellen** stellst du beim Einrichten ein und später bei der Integration unter **Konfigurieren**.
 
 | Eigenschaft | Wichtige Felder |
 |---|---|
@@ -83,9 +85,9 @@ Welche Eigenschaften und Werte es gibt und was sie enthalten dürfen: **[Liste d
 |---|---|
 | **HA HMIP Thermostate** | Fenster aus `window_list` bzw. `window_directions`, Bereich des Raums (auch weitere Bereiche), Verglasung (`null` = Raum bzw. global), Kontakte, Fensterantriebe und Rollläden (als Behang mit Verweis auf die Fenster); je Raum ein Element Heizen/Kühlen aus Heizart, Kühlen und Heizungsgruppe |
 | **Entitäten je Bereich** | Kontakte (`binary_sensor` window/door/opening), Kombisensoren (z. B. Fenstergriff mit offen/gekippt/zu), Rollläden usw. (`cover` shutter/blind/shade/awning/curtain), Fensterantriebe (`cover` window). Kontakt und Rollladen desselben Fensters werden über ihre Namen zusammengefasst. Lüfter, Befeuchter und Thermostate nur als Vermutung. |
-| **customize-Attribute** | `azimuth`, `tilt`, `glazing`, `width`, `height` an Kontakten und Rollläden; Namen im Panel unter Eigenschaften → Vorgaben für Fenster einstellbar |
+| **customize-Attribute** | `azimuth`, `tilt`, `glazing`, `width`, `height` an Kontakten und Rollläden; Namen bei der Integration unter Konfigurieren → Attributnamen einstellbar |
 
-Ändert sich eine Quelle, werden **nur leere Felder** und Werte **derselben Quelle** von selbst übernommen. Alles andere erscheint im Panel unter **Vorschläge** (und als Reparatur „N neue Vorschläge“). Gelöschte Elemente und ignorierte Vorschläge kommen auf die Ignorierliste und kommen nicht wieder; im Panel unter **Ignoriert** lassen sie sich wieder zulassen.
+Die Quellen werden laufend gelesen, nicht nur beim Einrichten. **Neue Elemente** aus Integrationen mit eigenen Räumen (HA HMIP Thermostate) werden direkt übernommen, wenn sie genau einem Bereich zugeordnet sind und nicht doppelt sein können (abschaltbar: „Eindeutiges ohne Nachfrage übernehmen“). Bei bestehenden Elementen werden **nur leere Felder** und Werte **derselben Quelle** von selbst übernommen. Alles andere erscheint im Panel unter **Vorschläge** (und als Reparatur „N neue Vorschläge“). Gelöschte Elemente und ignorierte Vorschläge kommen auf die Ignorierliste und kommen nicht wieder; im Panel unter **Ignoriert** lassen sie sich wieder zulassen.
 
 Grundriss-Integrationen sind noch nicht angebunden. Wie ein Leser dafür aussieht, steht in `custom_components/ha_room_properties/sources/base.py`.
 
@@ -115,9 +117,9 @@ if api.is_loaded(hass):
 ```
 
 - Namen werden über eine **„auch genannt“-Tabelle** aufgelöst (Himmelsrichtung → `azimuth`, Aufzumelder → `contacts_open` …). Eigene Integrationen können eigene Namen anmelden. Ein umbenanntes Feld behält seinen alten Namen als Alias; Abfragen nach Namen bleiben so über Versionen gültig.
-- Änderungen: Dispatcher-Signal `api.SIGNAL_UPDATED` mit `Update(types, area_ids)`.
+- Änderungen: `api.async_subscribe(hass, callback, types=["window"])` meldet nur Änderungen der genannten Eigenschaften (Namen oder „auch genannt“); ohne `types` alle. Darunter liegt das Dispatcher-Signal `api.SIGNAL_UPDATED` mit `Update(types, area_ids)`.
 - Zwei Versionen: `api.API_VERSION_CURRENT` steigt bei jeder neuen oder geänderten Funktion, `api.API_VERSION_COMPATIBLE` nur bei Brüchen (etwas fällt weg oder verhält sich anders). Nutzer warnen bei abweichender current-Version (beim ersten Start, dann einmal täglich) und arbeiten bei abweichender compatible-Version zusätzlich mit ihren gespeicherten Werten weiter, statt auszufallen. `api.check_version()` hilft dabei; ein Test sorgt dafür, dass die Versionen bei Änderungen steigen. Die alten typisierten Funktionen (`get_windows()` usw.) und der WebSocket-Befehl `list` sind seit 0.2.0 weg.
-- WebSocket: `ha_room_properties/query` (nach Namen), `types`, `aliases`, `subscribe`.
+- WebSocket: `ha_room_properties/query` (nach Namen), `types`, `aliases`, `subscribe` (optional mit `types`).
 - Nutzer setzen `after_dependencies: ["ha_room_properties"]` in ihr Manifest, prüfen `is_loaded()` und kommen mit „unbekannt“ zurecht.
 
 ## Lizenz

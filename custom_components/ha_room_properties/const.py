@@ -6,11 +6,11 @@ from typing import Final
 
 DOMAIN: Final = "ha_room_properties"
 NAME: Final = "Room Properties"
-VERSION: Final = "0.2.0"
+VERSION: Final = "0.3.0"
 # Version of the public API (api.py). Raised when a field changes meaning or
 # goes away; new fields keep it.
 # Raised for every new or changed function, also optional extensions
-API_VERSION_CURRENT: Final = 2
+API_VERSION_CURRENT: Final = 3
 # Raised only for breaking changes: something goes away or behaves differently
 API_VERSION_COMPATIBLE: Final = 2
 # Version of the stored data of the config entry
@@ -67,8 +67,14 @@ CONF_ATTRIBUTE_NAMES: Final = "attribute_names"
 CONF_NAME_WORDS: Final = "name_words"
 CONF_ENABLED_TYPES: Final = "enabled_types"
 CONF_CUSTOM_TYPES: Final = "custom_types"
+# The user's defaults per type and field: {"window": {"tilt": 90}}
+CONF_FIELD_DEFAULTS: Final = "field_defaults"
 CONF_IGNORED: Final = "ignored"
 CONF_SOURCES: Final = "sources"
+# Take clear new elements of a source without asking
+CONF_AUTO_ADD: Final = "auto_add"
+# Section of the setup and options holding the attribute names
+SECTION_ATTRIBUTES: Final = "attributes"
 
 # customize attributes read from contacts and blinds: field -> attribute
 DEFAULT_ATTRIBUTE_NAMES: Final = {
