@@ -277,7 +277,7 @@ must never stop working because of a version difference.
 from datetime import timedelta
 from homeassistant.helpers.event import async_track_time_interval
 
-BUILT_FOR_CURRENT = 3      # the versions you tested against
+BUILT_FOR_CURRENT = 4      # the versions you tested against
 BUILT_FOR_COMPATIBLE = 2
 
 def _check(hass) -> str:
@@ -314,7 +314,8 @@ def windows(hass):
 History: current 2 / compatible 2: query by name. Current 3: `register_source()`,
 `source_changed()`, `SourceElement` and the entity fields of `ventilation`
 (`state_entity` … `room_logic_entity`), `async_subscribe()` and `types` for the WebSocket
-`subscribe`; nothing breaking, compatible stays 2.
+`subscribe`; nothing breaking, compatible stays 2. Current 4: the text sensor
+per area; the count sensor stays as it was (only hidden); compatible stays 2.
 
 The rules are checked by a test: `tests/api_contract.json` records the public
 functions and WebSocket commands. A change without raising the right version
@@ -474,11 +475,16 @@ Cardinality: `multiple` per area · scopes: `room`, `group`
 
 ## Sensor per area (templates, no Python)
 
-Every area with at least one element has a sensor (entity id e.g.
-`sensor.raumeigenschaften_bad` in a German, `sensor.room_properties_bath` in an
-English installation; find it by attribute `area_id`).
+Every area with at least one element has two sensors; find them by attribute
+`area_id`.
 
-- State: number of elements serving the area (incl. group and house).
+- **Properties** (entity id e.g. `sensor.raumeigenschaften_bad_properties`,
+  shown): a text for people listing what the area has, e.g.
+  `2× Fenster, 1× Behang, 1× Heizen/Kühlen`, in the language of Home Assistant,
+  at most 255 characters. Do not parse it. Since API 4.
+- **Count** (entity id e.g. `sensor.raumeigenschaften_bad`, hidden since API 4,
+  still updated): the state is the number of elements serving the area (incl.
+  group and house).
 - Attributes: `area_id` and one list per type: `windows`, `shading`,
   `climate`, `ventilation`, `room`, `connections`, `air_treatment`,
   `custom_*`; each item holds all values of one element by API name (see
@@ -494,10 +500,10 @@ English installation; find it by attribute `area_id`).
 
 | Command | Arguments | Result |
 |---|---|---|
-| `ha_room_properties/types` | – | `{"api_version": 3, "api_compatible": 2, "types": [ … ]}` |
-| `ha_room_properties/query` | `element_type`, `fields`, `area_id`, `element_id`, `include_shared` (all optional) | `{"api_version": 3, "api_compatible": 2, "element_type": "window", "elements": [Result.as_dict(), …]}` |
+| `ha_room_properties/types` | – | `{"api_version": 4, "api_compatible": 2, "types": [ … ]}` |
+| `ha_room_properties/query` | `element_type`, `fields`, `area_id`, `element_id`, `include_shared` (all optional) | `{"api_version": 4, "api_compatible": 2, "element_type": "window", "elements": [Result.as_dict(), …]}` |
 | `ha_room_properties/aliases` | – | the "also called" table: `types`, `fields`, `registered` |
-| `ha_room_properties/version` | – | `{"current": 3, "compatible": 2}` |
+| `ha_room_properties/version` | – | `{"current": 4, "compatible": 2}` |
 | `ha_room_properties/subscribe` | `types` (optional, names or aliases; since API 3) | events `{"types": [...], "area_ids": [...]}` on every change, `{"suggestions": true}` when sources were read again |
 
 The `ha_room_properties/panel/*` commands belong to the panel and the room
@@ -508,7 +514,7 @@ card. They are internal and may change.
 ```
 
 ```json
-{"id": 8, "type": "result", "success": true, "result": {"api_version": 3, "api_compatible": 2, "element_type": "shading", "elements": [
+{"id": 8, "type": "result", "success": true, "result": {"api_version": 4, "api_compatible": 2, "element_type": "shading", "elements": [
   {"id": "9c1e…", "type": "shading", "title": "Bath · Shutter", "area_ids": ["bath"],
    "values": {"Fenster": ["3f2a…"], "Antrieb": "cover.bath_shutter", "Farbe": null},
    "unknown": ["Farbe"], "missing": [], "resolved": {"Fenster": "window_ids", "Antrieb": "cover_entity"}}]}}

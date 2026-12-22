@@ -108,6 +108,12 @@ async def test_sensor_signal_websocket_diagnostics(hass: HomeAssistant, areas, h
     state = hass.states.get("sensor.raumeigenschaften_bad")
     assert state is not None and state.state == "1"
     assert state.attributes["windows"][0]["u_value"] == 0.6
+    # The text for people; the count sensor above is hidden
+    assert hass.states.get("sensor.raumeigenschaften_bad_properties").state == "1× Window"
+    from homeassistant.helpers import entity_registry as er
+
+    assert er.async_get(hass).async_get("sensor.raumeigenschaften_bad").hidden_by is not None
+    assert er.async_get(hass).async_get("sensor.raumeigenschaften_bad_properties").hidden_by is None
     updates = []
     from homeassistant.helpers.dispatcher import async_dispatcher_connect
 

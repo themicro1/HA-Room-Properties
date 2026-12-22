@@ -346,6 +346,9 @@
     "sensor": {
       "area": {
         "name": "{area}"
+      },
+      "summary": {
+        "name": "{area} properties"
       }
     }
   }

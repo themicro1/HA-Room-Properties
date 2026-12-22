@@ -96,7 +96,7 @@ Grundriss-Integrationen sind noch nicht angebunden. Andere Integrationen melden 
 
 ## Sensor je Bereich
 
-Für jeden Bereich mit Elementen gibt es einen Sensor, z. B. `sensor.raumeigenschaften_bad`. Zustand: Anzahl der Elemente. Attribute: die Elemente nach Art (`windows`, `shading`, `climate`, `ventilation`, …), mit aufgelösten Werten (z. B. U- und g-Wert). Die Attribute werden nicht im Recorder gespeichert.
+Für jeden Bereich mit Elementen gibt es zwei Sensoren. **Eigenschaften** (z. B. `sensor.raumeigenschaften_bad_properties`) zeigt als Text, was der Raum hat, etwa „2× Fenster, 1× Behang“. Der ausgeblendete Sensor `sensor.raumeigenschaften_bad` ist für Vorlagen gedacht. Zustand: Anzahl der Elemente. Attribute: die Elemente nach Art (`windows`, `shading`, `climate`, `ventilation`, …), mit aufgelösten Werten (z. B. U- und g-Wert). Die Attribute werden nicht im Recorder gespeichert.
 
 ```jinja
 {{ state_attr('sensor.raumeigenschaften_bad', 'windows') | map(attribute='tilt') | list }}
