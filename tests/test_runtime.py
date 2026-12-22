@@ -44,6 +44,7 @@ async def test_subentries_move_to_storage(hass: HomeAssistant, areas) -> None:
     entry = await setup_entry(hass, options={"glazing": "double", "ignored": [{"key": "entity:x", "changed": ""}]}, subentries=[element_subentry(window)])
     assert entry.subentries == {}
     assert "ignored" not in entry.options
+    assert entry.minor_version == 2
     hub = entry.runtime_data
     assert hub.get("w1").name == "Dachfenster"
     assert hub.ignored[0]["key"] == "entity:x"

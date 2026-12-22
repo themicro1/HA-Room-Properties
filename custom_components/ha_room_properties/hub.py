@@ -22,6 +22,7 @@ from . import merge, repairs
 from .const import (
     CONF_IGNORED,
     DOMAIN,
+    ENTRY_MINOR_VERSION,
     SCOPE_CENTRAL,
     SCOPE_GROUP,
     SCOPE_ROOM,
@@ -132,7 +133,10 @@ class RoomProperties:
         self.elements = self._elements_of(stored.get("elements", []))
         taken = self._take_over()
         if taken or stored.get("elements") is None:
+            # Written before the old entries go, so nothing is lost on a crash
             await self._store.async_save(self._data())
+        if taken:
+            self._remove_old()
 
     def _elements_of(self, items: Iterable[Mapping[str, Any]]) -> dict[str, Element]:
         """Return the elements of stored data, newer type versions applied."""
@@ -168,13 +172,19 @@ class RoomProperties:
         self.ignored.extend(
             dict(i) for i in entry.options.get(CONF_IGNORED, []) if i.get("field") or i["key"] not in keys
         )
+        return True
+
+    def _remove_old(self) -> None:
+        """Remove the taken-over subentries, import and ignore list from the entry."""
+        entry = self.entry
         for sub_id in list(entry.subentries):
             self.hass.config_entries.async_remove_subentry(entry, sub_id)
         options = {k: v for k, v in entry.options.items() if k != CONF_IGNORED}
         data = {k: v for k, v in entry.data.items() if k != DATA_IMPORT}
         self._options = options
-        self.hass.config_entries.async_update_entry(entry, data=data, options=options)
-        return True
+        self.hass.config_entries.async_update_entry(
+            entry, data=data, options=options, minor_version=max(entry.minor_version, ENTRY_MINOR_VERSION)
+        )
 
     def _data(self) -> dict[str, Any]:
         return {
