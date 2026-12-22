@@ -15,15 +15,24 @@ UI only.
 from custom_components.ha_room_properties import api   # only this module is public
 
 if api.is_loaded(hass):                       # always check first
+    # By name, in your own words; unknown names come back as api.UNKNOWN, never raise
+    for w in api.query(hass, "window", ["direction", "tilt", "shutter"], area_id="bath"):
+        w["direction"], w["tilt"], w["shutter"], w.unknown, w.missing
     windows = api.get_windows(hass, area_id="bath")        # list[api.Window]
     heating = api.get_climate(hass, area_id="bath")        # incl. group/house elements
     anything = api.get_elements(hass, "custom_smoke_detector")
 async_dispatcher_connect(hass, api.SIGNAL_UPDATED, on_update)  # Update(types, area_ids)
 ```
 
-- **Read only.** Never write into the config entry or subentries of
-  `ha_room_properties`. Users change data in its UI; sources are read by the
-  integration itself.
+- **Read only.** Never write into the config entry or the storage
+  (`.storage/ha_room_properties.<entry_id>`) of `ha_room_properties`. Users
+  change data in its panel or room card; sources are read by the integration
+  itself.
+- **Ask by name, expect "unknown".** Names you ask for are resolved through
+  the "also called" table; a name nobody knows gives `api.UNKNOWN` (falsy),
+  an unknown type or element an empty result. Nothing raises. Your code must
+  handle `UNKNOWN`, `None` (known, not entered) and empty tuples.
+- All names, units and allowed values: [PROPERTIES.md](PROPERTIES.md).
 - Put `"after_dependencies": ["ha_room_properties"]` into your `manifest.json`
   so you are set up after it when both exist. Do **not** make it a hard
   `dependency`: your integration must work without it.
@@ -181,10 +190,51 @@ removed, and fall back to your own data then.
 HA HMIP Thermostate (`custom_components/ha_hmip_thermostate/room_properties.py`)
 implements exactly this and is a working reference.
 
+## Abfrage nach Namen / Query by name
+
+The names are the contract, not the Python classes. Ask for the values you
+need, under the names you use, and get them back under those names.
+
+```python
+found = api.query(
+    hass,
+    "Fenster",                                   # type by key or alias: window, fenster, roof_window …
+    ["Himmelsrichtung", "Neigung", "Rollladen", "Kippsensor", "Rahmenfarbe"],
+    area_id="bath",                              # optional; element_id=… for one element
+)
+w = found[0]                                     # api.Result
+w["Himmelsrichtung"]   # 181.0              (resolved to azimuth)
+w["Rollladen"]         # ("cover.bath_shutter",)  (resolved to covers)
+w["Kippsensor"]        # ()                 known, nothing entered → in w.missing
+w["Rahmenfarbe"]       # api.UNKNOWN        nobody knows the name → in w.unknown
+w.resolved             # {"Himmelsrichtung": "azimuth", "Rollladen": "covers", "Kippsensor": "contacts_sash_tilted"}
+w.known("Rahmenfarbe") # False
+api.query(hass, "window")          # all values of every window, by API name
+api.get_value(hass, w.id, "Öffnungskontakt")    # one value, UNKNOWN if element or name unknown
+```
+
+**Resolution order:** API field name → names registered at runtime →
+built-in "also called" table → `UNKNOWN`. Names are compared after
+normalizing: case-insensitive, `ä ö ü ß` as `ae oe ue ss`, everything that is
+not a letter or digit as `_` ("Öffnungs-Kontakt" = `oeffnungs_kontakt`).
+
+**Your own names:** `api.register_aliases(hass, "window", {"Aufzumelder": "contacts_open"})`.
+Registered names win over the built-in table, never over field names. Call it
+in your `async_setup_entry`; nothing is stored.
+
+**Version safety:** a field that is renamed keeps its old name as an alias,
+so queries by name keep working. New fields and types never break a query.
+
+**`Result`:** `id`, `type`, `title`, `area_ids`, `values` (asked name →
+value), `unknown`, `missing`, `resolved`, `get(name, default)`, `known(name)`,
+`as_dict()` (`UNKNOWN` becomes `null`, see `unknown`).
+
 ## Field reference of the built-in types
 
-Generated from the type definitions. `entities` fields hold lists of entity
-ids, `elements` fields lists of element ids.
+The full list with labels, units, allowed values and aliases is
+[PROPERTIES.md](PROPERTIES.md), generated from the type definitions.
+`entities` fields hold lists of entity ids, `elements` fields lists of
+element ids.
 
 ### `window`
 
@@ -307,7 +357,23 @@ English installation; find it by attribute `area_id`).
 |---|---|---|
 | `ha_room_properties/list` | `element_type` (optional), `area_id` (optional) | `{"api_version": 1, "elements": [ … ]}` |
 | `ha_room_properties/types` | – | `{"api_version": 1, "types": [ … ]}` |
-| `ha_room_properties/subscribe` | – | events `{"types": [...], "area_ids": [...]}` on every change |
+| `ha_room_properties/query` | `element_type`, `fields`, `area_id`, `element_id`, `include_shared` (all optional) | `{"api_version": 1, "element_type": "window", "elements": [Result.as_dict(), …]}` |
+| `ha_room_properties/aliases` | – | the "also called" table: `types`, `fields`, `registered` |
+| `ha_room_properties/subscribe` | – | events `{"types": [...], "area_ids": [...]}` on every change, `{"suggestions": true}` when sources were read again |
+
+The `ha_room_properties/panel/*` commands belong to the panel and the room
+card. They are internal and may change.
+
+```json
+{"id": 8, "type": "ha_room_properties/query", "element_type": "Rollladen", "fields": ["Fenster", "Antrieb", "Farbe"]}
+```
+
+```json
+{"id": 8, "type": "result", "success": true, "result": {"api_version": 1, "element_type": "shading", "elements": [
+  {"id": "9c1e…", "type": "shading", "title": "Bath · Shutter", "area_ids": ["bath"],
+   "values": {"Fenster": ["3f2a…"], "Antrieb": "cover.bath_shutter", "Farbe": null},
+   "unknown": ["Farbe"], "missing": [], "resolved": {"Fenster": "window_ids", "Antrieb": "cover_entity"}}]}}
+```
 
 ```json
 {"id": 7, "type": "ha_room_properties/list", "element_type": "window", "area_id": "bath"}
@@ -332,6 +398,9 @@ English installation; find it by attribute `area_id`).
 - Never assume a type is enabled: `get_types()` lists the enabled ones;
   disabled types return no elements.
 - Keys are stable English identifiers; do not translate or rename them.
+  When you ask by name, any alias from [PROPERTIES.md](PROPERTIES.md) works.
+- Unknown is soft: handle `api.UNKNOWN` / `"unknown"` lists instead of
+  expecting exceptions; degrade gracefully when a value is missing.
 - Angles: `azimuth` 0–359.9 clockwise from north; `tilt` 0 = horizontal,
   90 = vertical. Lengths in m, areas in m², power in kW, airflow in m³/h,
   efficiency in %.

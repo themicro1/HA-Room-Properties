@@ -61,6 +61,7 @@
       },
       "type_add": {
         "title": "Own property",
+        "description": "Maybe it exists already: [list of properties and values](https://github.com/themicro1/HA-Room-Properties/blob/main/docs/PROPERTIES.md).",
         "data": {
           "name": "Name",
           "cardinality": "How often per area",
@@ -83,6 +84,7 @@
       },
       "type_field": {
         "title": "Field of {type}",
+        "description": "Names and units as in the [list of properties](https://github.com/themicro1/HA-Room-Properties/blob/main/docs/PROPERTIES.md) help other integrations find the value.",
         "data": {
           "label": "Label",
           "kind": "Kind",

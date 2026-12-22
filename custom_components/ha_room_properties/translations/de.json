@@ -61,6 +61,7 @@
       },
       "type_add": {
         "title": "Eigene Eigenschaft",
+        "description": "Vielleicht gibt es sie schon: [Liste der Eigenschaften und Werte](https://github.com/themicro1/HA-Room-Properties/blob/main/docs/PROPERTIES.md).",
         "data": {
           "name": "Name",
           "cardinality": "Wie oft je Bereich",
@@ -83,6 +84,7 @@
       },
       "type_field": {
         "title": "Feld von {type}",
+        "description": "Gleiche Namen und Einheiten wie in der [Liste der Eigenschaften](https://github.com/themicro1/HA-Room-Properties/blob/main/docs/PROPERTIES.md) helfen anderen Integrationen beim Finden.",
         "data": {
           "label": "Bezeichnung",
           "kind": "Art",

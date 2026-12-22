@@ -190,7 +190,10 @@ class Suggestions:
                 element = self.hub.elements[conflict.element_id]
                 self.hub.async_save(merge.apply(element, [conflict], utcnow()))
             elif action == IGNORE:
-                self.hub.ignore_value(conflict.source_key, conflict.field or "", conflict.value)
+                element = self.hub.elements[conflict.element_id]
+                self.hub.ignore_value(
+                    conflict.source_key, conflict.field or "", conflict.value, title=self.title(element), type_key=element.type
+                )
             else:
                 raise SuggestionError(action)
             return
@@ -198,7 +201,7 @@ class Suggestions:
             raise SuggestionError(suggestion_id)
         draft = self.plan.drafts[suggestion_id]
         if action == IGNORE:
-            self.hub.ignore_sources(draft.sources)
+            self.hub.ignore_sources(draft.sources, title=self.title(draft), type_key=draft.type)
         elif action == ACCEPT:
             self._store_draft(suggestion_id, area_id)
         else:

@@ -19,6 +19,8 @@ def async_register_commands(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_list)
     websocket_api.async_register_command(hass, ws_types)
     websocket_api.async_register_command(hass, ws_subscribe)
+    websocket_api.async_register_command(hass, ws_query)
+    websocket_api.async_register_command(hass, ws_aliases)
     async_register_panel_commands(hass)
 
 
@@ -96,3 +98,46 @@ def ws_subscribe(
 
     connection.subscriptions[msg["id"]] = _unsubscribe
     connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/query",
+        vol.Optional("element_type"): str,
+        vol.Optional("fields"): [str],
+        vol.Optional("area_id"): str,
+        vol.Optional("element_id"): str,
+        vol.Optional("include_shared", default=True): bool,
+    }
+)
+@callback
+def ws_query(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Return elements with the values asked for by name; unknown names come back in "unknown"."""
+    from . import query
+
+    found = query.query(
+        hass,
+        msg.get("element_type"),
+        msg.get("fields"),
+        area_id=msg.get("area_id"),
+        element_id=msg.get("element_id"),
+        include_shared=msg["include_shared"],
+    )
+    element_type = msg.get("element_type")
+    connection.send_result(
+        msg["id"],
+        {
+            "api_version": API_VERSION,
+            "element_type": query.resolve_type(hass, element_type) if element_type else None,
+            "elements": [r.as_dict() for r in found],
+        },
+    )
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/aliases"})
+@callback
+def ws_aliases(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Return the "also called" table."""
+    from . import query
+
+    connection.send_result(msg["id"], {"api_version": API_VERSION, **query.aliases_view(hass)})

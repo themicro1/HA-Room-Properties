@@ -7,6 +7,13 @@ Use only what is in this module. Check is_loaded() first:
     if api.is_loaded(hass):
         windows = api.get_windows(hass, area_id="bath")
 
+Or ask by name, with the names you use; unknown names are no error:
+
+    for window in api.query(hass, "Fenster", ["Himmelsrichtung", "Neigung", "Rollladen"], area_id="bath"):
+        window["Himmelsrichtung"]       # 181.0, None if not entered
+        window["Kippsensor"]            # api.UNKNOWN, never an exception
+    api.get_value(hass, window_id, "Öffnungskontakt")
+
 Changes are sent with the dispatcher signal SIGNAL_UPDATED; the payload is an
 Update with the types and area ids concerned:
 
@@ -31,6 +38,7 @@ from .const import API_VERSION, DOMAIN, ENTRY_VERSION, SCOPE_ROOM, SIGNAL_UPDATE
 from .hub import RoomProperties, Update
 from .model import Element as StoredElement
 from .property_types import CONTACT_ROLES, resolved
+from .query import UNKNOWN, Result, get_value, normalize, query, register_aliases
 from .sources.entities import IGNORED_PLATFORMS
 
 SCHEMA_VERSION = ENTRY_VERSION
@@ -39,8 +47,10 @@ __all__ = [
     "API_VERSION",
     "SCHEMA_VERSION",
     "SIGNAL_UPDATED",
+    "UNKNOWN",
     "Climate",
     "Element",
+    "Result",
     "Shading",
     "Update",
     "Ventilation",
@@ -55,9 +65,13 @@ __all__ = [
     "get_elements",
     "get_shading",
     "get_types",
+    "get_value",
     "get_ventilation",
     "get_windows",
     "is_loaded",
+    "normalize",
+    "query",
+    "register_aliases",
 ]
 
 

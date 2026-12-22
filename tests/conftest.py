@@ -95,11 +95,15 @@ def element_subentry(data: dict) -> ConfigSubentryData:
     )
 
 
-def add_element(entry: MockConfigEntry, data: dict) -> None:
-    """Store an element as the panel does."""
+def add_element(entry: MockConfigEntry, data: dict) -> str:
+    """Store an element as the panel does; return its id."""
     from custom_components.ha_room_properties.model import Element
 
-    entry.runtime_data.async_save(Element.from_data(data))
+    from uuid import uuid4
+
+    element = Element.from_data({"id": uuid4().hex, **data})
+    entry.runtime_data.async_save(element)
+    return element.id
 
 
 class Ws:

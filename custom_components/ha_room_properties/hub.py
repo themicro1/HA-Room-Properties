@@ -346,25 +346,27 @@ class RoomProperties:
                 self.async_save(with_values(other, {"window_ids": rest or None}, SOURCE_USER), notify=False)
             if other.parent_id == element_id:
                 self.async_save(with_values(other, {"parent_id": None}, SOURCE_USER), notify=False)
-        self.ignore_sources(element.sources)
+        self.ignore_sources(element.sources, title=self.title(element), type_key=element.type)
         self._save()
         self._changed({element.type}, self.areas_of(element))
 
     @callback
-    def ignore_sources(self, keys: Iterable[str]) -> None:
+    def ignore_sources(self, keys: Iterable[str], *, title: str | None = None, type_key: str | None = None) -> None:
         """Put source keys on the ignore list."""
         now = utcnow()
         known = {i["key"] for i in self.ignored if not i.get("field")}
         for key in keys:
             if key not in known:
-                self.ignored.append(merge.ignore_entry(key, now))
+                self.ignored.append(merge.ignore_entry(key, now, title=title, type_key=type_key))
                 known.add(key)
         self._save()
 
     @callback
-    def ignore_value(self, key: str, field_key: str, value: Any) -> None:
+    def ignore_value(
+        self, key: str, field_key: str, value: Any, *, title: str | None = None, type_key: str | None = None
+    ) -> None:
         """Put one value of a source on the ignore list."""
-        self.ignored.append(merge.ignore_entry(key, utcnow(), field_key, value))
+        self.ignored.append(merge.ignore_entry(key, utcnow(), field_key, value, title=title, type_key=type_key))
         self._save()
 
     @callback
