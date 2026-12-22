@@ -18,6 +18,7 @@ from homeassistant.config_entries import (
 from homeassistant.core import callback
 from homeassistant.helpers import selector as sel
 
+from . import merge
 from .const import (
     CARDINALITY_MULTIPLE,
     CARDINALITY_SINGLE,
@@ -35,10 +36,10 @@ from .const import (
     ENTRY_VERSION,
     GLAZING,
     NAME,
+    PROPERTIES_URL,
     SCOPE_ROOM,
     SCOPES,
 )
-from . import merge
 from .labels import TYPE_LABELS, language
 from .property_types import (
     BUILTIN_TYPES,
@@ -49,10 +50,10 @@ from .property_types import (
     all_types,
     slug,
 )
-from .suggestions import draft_hub
 from .sources import READERS
 from .sources.base import GUESS
 from .sources.hmip import HMIP_DOMAIN
+from .suggestions import draft_hub
 
 SCOPE = "scope"
 TYPE = "type"
@@ -290,7 +291,11 @@ class RoomPropertiesOptionsFlow(OptionsFlow):
             if user_input.get("add_field"):
                 return await self.async_step_type_field()
             return self._store_custom()
-        return self.async_show_form(step_id="type_add", data_schema=self._type_schema(None))
+        return self.async_show_form(
+            step_id="type_add",
+            data_schema=self._type_schema(None),
+            description_placeholders={"list_url": PROPERTIES_URL},
+        )
 
     async def async_step_type_edit(
         self, user_input: dict[str, Any] | None = None
@@ -381,7 +386,7 @@ class RoomPropertiesOptionsFlow(OptionsFlow):
                 }
             ),
             errors=errors,
-            description_placeholders={"type": self._custom["name"]},
+            description_placeholders={"type": self._custom["name"], "list_url": PROPERTIES_URL},
         )
 
     def _store_custom(self) -> ConfigFlowResult:

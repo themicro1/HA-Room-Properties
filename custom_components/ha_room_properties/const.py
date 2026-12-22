@@ -22,6 +22,7 @@ SIGNAL_SUGGESTIONS: Final = f"{DOMAIN}_suggestions"
 # Version of the stored elements (.storage)
 STORAGE_VERSION: Final = 1
 # Path of the panel in the side bar
+PROPERTIES_URL: Final = "https://github.com/themicro1/HA-Room-Properties/blob/main/docs/PROPERTIES.md"
 PANEL_URL: Final = "room-properties"
 
 # Scopes of an element
