@@ -172,4 +172,7 @@ async def test_not_for_users(hass: HomeAssistant, areas, hass_ws_client, hass_ad
     client = await hass_ws_client(hass)
     await client.send_json({"id": 1, "type": f"{DOMAIN}/panel/state"})
     response = await client.receive_json()
+    assert response["success"]
+    await client.send_json({"id": 2, "type": f"{DOMAIN}/panel/save", "element_type": "window", "scope": "room", "values": {}})
+    response = await client.receive_json()
     assert response["error"]["code"] == "unauthorized"

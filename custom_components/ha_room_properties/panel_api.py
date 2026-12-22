@@ -1,6 +1,7 @@
-"""WebSocket commands of the panel: read, change and delete elements, answer suggestions.
+"""WebSocket commands of the panel and the card: elements, changes, suggestions.
 
-Admins only. Consumers read with the commands in websocket.py or api.py.
+Reading (state) is for every user, as the card shows the rooms to everyone;
+everything else is for admins. Consumers read with websocket.py or api.py.
 """
 
 from __future__ import annotations
@@ -62,11 +63,10 @@ async def _labels(hass: HomeAssistant, lang: str) -> Labels:
     return Labels(await async_get_translations(hass, lang, "selector", {DOMAIN}))
 
 
-@websocket_api.require_admin
 @websocket_api.websocket_command({vol.Required("type"): f"{P}/state", vol.Optional("language"): str})
 @websocket_api.async_response
 async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    """Return the types and all elements."""
+    """Return the types and all elements; for every user, the card shows them."""
     if (hub := _hub(hass, connection, msg["id"])) is None:
         return
     lang = msg.get("language") or hass.config.language
