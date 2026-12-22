@@ -89,6 +89,8 @@ async def test_source_changed_and_registration_trigger_scan(hass: HomeAssistant,
         def async_cancel(self) -> None:
             pass
 
+    real = hub._scan  # noqa: SLF001
+    real.async_cancel()  # no timer of the real one may stay behind
     hub._scan = FakeDebouncer()  # noqa: SLF001
     remove = api.register_source(hass, "nodes", "Nodes", lambda _hass: [])
     assert len(scheduled) == 1
@@ -98,6 +100,7 @@ async def test_source_changed_and_registration_trigger_scan(hass: HomeAssistant,
     assert len(scheduled) == 3
     api.source_changed(hass, "nodes")  # gone: nothing
     assert len(scheduled) == 3
+    hub._scan = real  # noqa: SLF001
 
 
 async def test_register_before_setup(hass: HomeAssistant, areas) -> None:
