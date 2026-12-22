@@ -25,7 +25,7 @@ Home Assistant kennt Bereiche, aber keine Fenster, keine Heizart und keine Lüft
 
 ## Grundsätze
 
-- **Eine Quelle.** Andere Integrationen lesen nur. Raumeigenschaften liest fremde Einträge nur, um daraus zu übernehmen, und schreibt nie hinein.
+- **Eine Quelle.** Andere Integrationen lesen nur; eigene Elemente dürfen sie als Vorschläge anbieten. Raumeigenschaften liest fremde Einträge nur, um daraus zu übernehmen, und schreibt nie hinein.
 - **Nichts wird still überschrieben.** Was du eingegeben oder geändert hast, geht vor. Neue oder abweichende Werte aus einer Quelle kommen als Vorschlag.
 - **Jede Angabe kennt ihre Herkunft** (`user`, `import:<domain>`, `entity:<entity_id>`) und den Zeitpunkt ihrer letzten Änderung (UTC).
 - **Zentral definierte Eigenschaften.** Jede Art von Eigenschaft ist einmal beschrieben (Felder, Pflichtangaben, Vorgaben). Daraus entstehen Formulare, Rückfragen, Reparaturen und die Schnittstelle. Eigene Eigenschaften legst du in den Optionen an; schau vorher in die [Liste der Eigenschaften und Werte](docs/PROPERTIES.md), ob es sie schon gibt.

@@ -20,7 +20,9 @@ from typing import Any
 
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 
-from ..const import DOMAIN, SCOPES, SOURCE_IMPORT, SCOPE_ROOM
+from ..const import DOMAIN, SCOPE_ROOM, SCOPES, SOURCE_IMPORT
+from ..property_types import all_types
+from ..query import resolve_field, resolve_type
 from .base import CERTAIN, CONFIDENCES, Candidate, FieldValue, SourceReader
 
 _LOGGER = logging.getLogger(__name__)
@@ -34,11 +36,11 @@ class SourceElement:
 
     # Stable key, unique within the source, e.g. the MAC of a device
     key: str
-    # Type of the element, e.g. "ventilation"
+    # Type of the element by any of its names, e.g. "ventilation" or "Lüftung"
     type: str
     area_ids: tuple[str, ...] = ()
     name: str | None = None
-    # Fields of the type and their values, e.g. {"fan_entity": "fan.x"}
+    # Values by name, like api.query(): {"fan_entity": "fan.x", "Raumfeuchte": "sensor.y"}
     values: Mapping[str, Any] = field(default_factory=dict)
     scope: str = SCOPE_ROOM
     # "certain", "likely" or "guess": how sure the source is
@@ -119,20 +121,37 @@ def names(hass: HomeAssistant) -> dict[str, str]:
     return {key: reg.name for key, reg in _registry(hass).items()}
 
 
-def to_candidate(source: str, element: SourceElement) -> Candidate:
-    """Return the candidate of an element of a registered source."""
+def to_candidate(
+    hass: HomeAssistant | None, options: Mapping[str, Any], source: str, element: SourceElement
+) -> Candidate | None:
+    """Return the candidate of an element of a registered source, None for an unknown type.
+
+    Type and value names are resolved like the names of api.query(); names
+    nobody knows are dropped.
+    """
+    types = all_types(options)
+    type_key = resolve_type(hass, element.type)
+    if type_key not in types:
+        _LOGGER.debug("Source %s: unknown type %r", source, element.type)
+        return None
+    known = {spec.key for spec in types[type_key].fields}
     origin = f"{SOURCE_IMPORT}{source}"
     confidence = element.confidence if element.confidence in CONFIDENCES else CERTAIN
-    values: dict[str, FieldValue] = {
-        key: FieldValue(value, origin) for key, value in element.values.items() if value is not None
-    }
+    values: dict[str, FieldValue] = {}
+    for name, value in element.values.items():
+        if value is None:
+            continue
+        if (key := resolve_field(hass, type_key, name, known)) is None:
+            _LOGGER.debug("Source %s: unknown name %r of %s", source, name, type_key)
+            continue
+        values[key] = FieldValue(value, origin)
     if element.area_ids:
         values["area_ids"] = FieldValue(list(element.area_ids), origin)
     if element.name:
         values["name"] = FieldValue(element.name, origin)
     return Candidate(
         source_key=f"{source}:{element.key}",
-        type=element.type,
+        type=type_key,
         origin=source,
         values=values,
         scope=element.scope if element.scope in SCOPES else SCOPE_ROOM,
@@ -167,7 +186,8 @@ class ExternalReader(SourceReader):
         for element in elements:
             if not isinstance(element, SourceElement) or not element.key:
                 continue
-            found.append(to_candidate(self.key, element))
+            if (candidate := to_candidate(hass, options, self.key, element)) is not None:
+                found.append(candidate)
         return found
 
     def subscribe(self, hass: HomeAssistant, on_change: Callable[[], None]) -> CALLBACK_TYPE:

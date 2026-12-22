@@ -26,7 +26,9 @@ async_dispatcher_connect(hass, api.SIGNAL_UPDATED, on_update)  # Update(types, a
 - **Read only.** Never write into the config entry or the storage
   (`.storage/ha_room_properties.<entry_id>`) of `ha_room_properties`. Users
   change data in its panel or room card; sources are read by the integration
-  itself.
+  itself. An integration that knows elements itself may **offer** them with
+  `register_source()`; they become suggestions the user takes, nothing is
+  written directly (see [Offering elements](#offering-elements-register_source)).
 - **Ask by name, expect "unknown".** Names you ask for are resolved through
   the "also called" table; a name nobody knows gives `api.UNKNOWN` (falsy),
   an unknown type or element an empty result. Nothing raises. Your code must
@@ -236,8 +238,10 @@ api.source_changed(hass, "my_domain")          # after your data changed
 
 - `key` of the source: usually your domain, without `:`. Each element's source
   key becomes `<source>:<element key>`.
-- `values` use the API field keys (field reference below), not aliases.
-  `None` = not known.
+- `type` and the names in `values` are resolved like the names of `query()`:
+  API name, "also called" name or a name added with `register_aliases()`
+  (`"Lüftung"`, `{"Raumfeuchte": …}` work). Names nobody knows and unknown
+  types are dropped silently (debug log). `None` = not known.
 - Merged like the built-in sources: a new element is a **suggestion** the user
   takes in the panel; an element with the same identity (e.g. the same
   `fan_entity`) is linked and its empty fields are filled; values the user

@@ -19,7 +19,7 @@ Home Assistant knows areas, but no windows, no kind of heating and no ventilatio
 
 ## Principles
 
-- **One source.** Other integrations only read. Room Properties reads entries of other integrations only to take values over, and never writes into them.
+- **One source.** Other integrations only read; they may offer their own elements as suggestions. Room Properties reads entries of other integrations only to take values over, and never writes into them.
 - **Nothing is overwritten silently.** What you entered or changed comes first. New or different values of a source come as suggestions.
 - **Every value knows its source** (`user`, `import:<domain>`, `entity:<entity_id>`) and when it last changed (UTC).
 - **Centrally defined properties.** Each kind of property is described once (fields, required values, defaults). Forms, questions, repairs and the interface are made from that. Own properties are defined in the options; check the [list of properties and values](docs/PROPERTIES.md) first whether it exists.

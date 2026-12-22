@@ -126,3 +126,23 @@ def test_invalid_key(hass: HomeAssistant) -> None:
 
     with pytest.raises(ValueError):
         api.register_source(hass, "a:b", "x", lambda _hass: [])
+
+
+def test_names_like_query(hass: HomeAssistant) -> None:
+    """Type and values may be given by any name api.query() knows; unknown ones are dropped."""
+    from custom_components.ha_room_properties.sources.external import to_candidate
+
+    element = api.SourceElement(
+        key="k1",
+        type="Lüftung",
+        values={"Lüfter": "fan.a", "Raumfeuchte": "sensor.rh", "Störung": "binary_sensor.f", "Rahmenfarbe": "rot"},
+    )
+    candidate = to_candidate(hass, {}, "nodes", element)
+    assert candidate is not None
+    assert candidate.type == "ventilation"
+    assert {k: v.value for k, v in candidate.values.items()} == {
+        "fan_entity": "fan.a",
+        "humidity_entity": "sensor.rh",
+        "problem_entity": "binary_sensor.f",
+    }
+    assert to_candidate(hass, {}, "nodes", api.SourceElement(key="k2", type="Raumschiff")) is None
