@@ -115,10 +115,9 @@ if api.is_loaded(hass):
 ```
 
 - Namen werden über eine **„auch genannt“-Tabelle** aufgelöst (Himmelsrichtung → `azimuth`, Aufzumelder → `contacts_open` …). Eigene Integrationen können eigene Namen anmelden. Ein umbenanntes Feld behält seinen alten Namen als Alias; Abfragen nach Namen bleiben so über Versionen gültig.
-- Typisiert geht es weiterhin: `api.get_windows()`, `get_shading()`, `get_climate()`, `get_ventilation()`, `get_elements()`, jeweils auch als `async_get_…`.
 - Änderungen: Dispatcher-Signal `api.SIGNAL_UPDATED` mit `Update(types, area_ids)`.
-- `api.API_VERSION` steigt nur, wenn ein Feld seine Bedeutung ändert oder wegfällt.
-- WebSocket: `ha_room_properties/query` (nach Namen), `list`, `types`, `aliases`, `subscribe`.
+- `api.API_VERSION` (jetzt 2) steigt nur, wenn ein Name seine Bedeutung ändert oder wegfällt. Die alten typisierten Funktionen (`get_windows()` usw.) und der WebSocket-Befehl `list` sind seit 0.2.0 weg.
+- WebSocket: `ha_room_properties/query` (nach Namen), `types`, `aliases`, `subscribe`.
 - Nutzer setzen `after_dependencies: ["ha_room_properties"]` in ihr Manifest, prüfen `is_loaded()` und kommen mit „unbekannt“ zurecht.
 
 ## Lizenz

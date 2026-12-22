@@ -6,10 +6,9 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import floor_registry as fr
 
-from custom_components.ha_room_properties import api
 from custom_components.ha_room_properties.const import DOMAIN
 
-from .conftest import add_entity, hmip_entry, setup_entry
+from .conftest import add_entity, hmip_entry, setup_entry, typed
 from .test_sources import _rooms
 
 
@@ -39,7 +38,7 @@ async def test_setup_then_take_all(hass: HomeAssistant, areas, ws) -> None:
     assert len(view["suggestions"]) == 7
     view, _ = await ws("panel/accept_all")
     assert view["suggestions"] == []
-    windows = api.get_windows(hass)
+    windows = typed(hass, "window")
     assert len(windows) == 4
     roof = next(w for w in windows if w.name == "Dachfenster")
     assert roof.covers == ("cover.bad_rollladen",)
@@ -71,12 +70,12 @@ async def test_duplicates_clear_and_unclear(hass: HomeAssistant, areas, ws) -> N
     view, _ = await ws("panel/accept_all")
     # Left: the unclear contact; the two windows of the living room are taken.
     assert [s["element"]["details"] for s in view["suggestions"]] == [["binary_sensor.wohnen_fenster"]]
-    roof = api.get_windows(hass, area_id=areas["Büro"])
+    roof = typed(hass, "window", areas["Büro"])
     assert [(w.azimuth, w.tilt, w.actuators) for w in roof] == [(1, 26, ("cover.buero_dachfenster",))]
     # Kept apart: the contact becomes a window of its own.
     view, _ = await ws("panel/answer", suggestion_id=view["suggestions"][0]["id"], action="accept")
     assert view["suggestions"] == []
-    assert len(api.get_windows(hass, area_id=areas["Wohnen"])) == 3
+    assert len(typed(hass, "window", areas["Wohnen"])) == 3
 
 
 async def test_ignore_and_allow_again(hass: HomeAssistant, areas, ws) -> None:
@@ -99,22 +98,22 @@ async def test_save_change_delete(hass: HomeAssistant, areas, ws) -> None:
     assert error["code"] == "fields_missing"
     element, _ = await ws("panel/save", element_type="window", scope="room", values={**values, "u_value": 0.8, "g_value": 0.4})
     assert element["title"] == "Büro · Fenster"
-    window = api.get_windows(hass)[0]
+    window = typed(hass, "window")[0]
     assert (window.u_value, window.g_value, window.opening) == (0.8, 0.4, "turn_tilt")
     await ws("panel/save", element_id=element["id"], element_type="window", scope="room", values={"azimuth": 95})
-    assert api.get_windows(hass)[0].azimuth == 95
+    assert typed(hass, "window")[0].azimuth == 95
     assert entry.runtime_data.get(element["id"]).source_of("azimuth") == "user"
     state, _ = await ws("panel/state", language="de")
     window_type = next(t for t in state["types"] if t["key"] == "window")
     assert window_type["label"] == "Fenster"
     assert next(f for f in window_type["fields"] if f["name"] == "azimuth")["label"].startswith("Richtung")
     await ws("panel/delete", element_id=element["id"])
-    assert api.get_windows(hass) == []
+    assert typed(hass, "window") == []
     # Stored: after a restart it is still gone, and new ones are kept.
     await ws("panel/save", element_type="window", scope="room", values={"area_ids": [areas["Bad"]], "azimuth": 1})
     await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
-    assert [w.area_id for w in api.get_windows(hass)] == [areas["Bad"]]
+    assert [w.area_id for w in typed(hass, "window")] == [areas["Bad"]]
 
 
 async def test_climate_group_over_floors(hass: HomeAssistant, areas, ws) -> None:
@@ -128,11 +127,11 @@ async def test_climate_group_over_floors(hass: HomeAssistant, areas, ws) -> None
         "panel/save", element_type="climate", scope="group",
         values={"name": "Etagenheizung", "floor_ids": [floor.floor_id], "function": "heat", "generator": "gas"},
     )
-    found = api.get_climate(hass, area_id=areas["Küche"])
+    found = typed(hass, "climate", areas["Küche"])
     assert [c.name for c in found] == ["Etagenheizung"]
     assert set(found[0].area_ids) == {areas["Wohnen"], areas["Küche"]}
-    assert api.get_climate(hass, area_id=areas["Bad"]) == []
-    assert api.get_climate(hass, area_id=areas["Küche"], include_shared=False) == []
+    assert typed(hass, "climate", areas["Bad"]) == []
+    assert typed(hass, "climate", areas["Küche"], include_shared=False) == []
 
 
 async def test_room_data_once_per_area(hass: HomeAssistant, areas, ws) -> None:
@@ -161,7 +160,7 @@ async def test_own_type(hass: HomeAssistant, areas, ws) -> None:
     own = next(t for t in state["types"] if t["key"] == "custom_rauchmelder")
     assert [f["label"] for f in own["fields"]] == ["Melder"]
     await ws("panel/save", element_type="custom_rauchmelder", scope="room", values={"area_ids": [areas["Büro"]], "melder": "binary_sensor.rauch"})
-    element = api.get_elements(hass, "custom_rauchmelder")[0]
+    element = typed(hass, "custom_rauchmelder")[0]
     assert element.attributes == {"melder": "binary_sensor.rauch"}
     assert element.title == "Büro · Rauchmelder"
 

@@ -71,3 +71,10 @@ async def test_websocket(hass: HomeAssistant, areas, ws) -> None:
     assert element["unknown"] == ["Unsinn"]
     aliases, _ = await ws("aliases")
     assert "himmelsrichtung" in aliases["fields"]["window"]["azimuth"]
+
+
+def test_only_query_is_public() -> None:
+    assert api.API_VERSION == 2
+    for old in ("get_windows", "get_shading", "get_climate", "get_ventilation", "get_elements", "Window"):
+        assert not hasattr(api, old)
+    assert all(hasattr(api, name) for name in api.__all__)

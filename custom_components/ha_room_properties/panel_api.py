@@ -1,7 +1,7 @@
 """WebSocket commands of the panel and the card: elements, changes, suggestions.
 
 Reading (state) is for every user, as the card shows the rooms to everyone;
-everything else is for admins. Consumers read with websocket.py or api.py.
+everything else is for admins. Consumers read with api.py or the query command in websocket.py.
 """
 
 from __future__ import annotations
@@ -48,13 +48,13 @@ def _hub(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg_id
 
 def element_view(hub: RoomProperties, element: Element) -> dict[str, Any]:
     """Return an element for the panel: stored data, title and what is missing."""
-    from . import api
+    from . import views
 
     return {
         **element.to_data(),
         "title": hub.title(element),
         "missing": hub.missing(element),
-        "resolved": api.view(hub, element),
+        "resolved": views.view(hub, element),
         "parents": parents(hub, element.type, element.id),
     }
 

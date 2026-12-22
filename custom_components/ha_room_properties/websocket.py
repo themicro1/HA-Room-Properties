@@ -16,43 +16,11 @@ from .panel_api import async_register_panel_commands
 @callback
 def async_register_commands(hass: HomeAssistant) -> None:
     """Register the commands."""
-    websocket_api.async_register_command(hass, ws_list)
     websocket_api.async_register_command(hass, ws_types)
     websocket_api.async_register_command(hass, ws_subscribe)
     websocket_api.async_register_command(hass, ws_query)
     websocket_api.async_register_command(hass, ws_aliases)
     async_register_panel_commands(hass)
-
-
-def _list(hass: HomeAssistant, type_key: str | None, area_id: str | None) -> list[dict[str, Any]]:
-    from . import api
-
-    entries = hass.config_entries.async_loaded_entries(DOMAIN)
-    if not entries:
-        return []
-    hub = entries[0].runtime_data
-    return [api.view(hub, e) for e in hub.query(type_key, area_id)]
-
-
-@websocket_api.websocket_command(
-    {
-        vol.Required("type"): f"{DOMAIN}/list",
-        vol.Optional("element_type"): str,
-        vol.Optional("area_id"): str,
-    }
-)
-@callback
-def ws_list(
-    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
-) -> None:
-    """Return the elements, optionally of one type and one area."""
-    connection.send_result(
-        msg["id"],
-        {
-            "api_version": API_VERSION,
-            "elements": _list(hass, msg.get("element_type"), msg.get("area_id")),
-        },
-    )
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/types"})

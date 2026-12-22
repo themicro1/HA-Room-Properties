@@ -130,3 +130,14 @@ class Ws:
 def ws(hass: HomeAssistant, hass_ws_client) -> Ws:
     """Panel commands as an admin."""
     return Ws(hass, hass_ws_client)
+
+
+def typed(hass: HomeAssistant, type_key: str, area_id: str | None = None, *, include_shared: bool = True) -> list:
+    """Return the typed views of a type, as the sensor and the query see them."""
+    from custom_components.ha_room_properties import views
+
+    hub = views.hub_of(hass)
+    if hub is None:
+        return []
+    build = views.VIEWS.get(type_key, views._element)
+    return [build(hub, e) for e in hub.query(type_key, area_id, include_shared=include_shared)]

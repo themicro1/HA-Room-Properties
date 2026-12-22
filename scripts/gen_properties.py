@@ -17,13 +17,13 @@ import sys
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from custom_components.ha_room_properties import api  # noqa: E402
+from custom_components.ha_room_properties import views  # noqa: E402
 from custom_components.ha_room_properties.property_types import BUILTIN_TYPES  # noqa: E402
 from custom_components.ha_room_properties.query import FIELD_ALIASES, TYPE_ALIASES  # noqa: E402
 
 TARGET = ROOT / "docs" / "PROPERTIES.md"
 TRANSLATIONS = ROOT / "custom_components" / "ha_room_properties" / "translations"
-TYPED = {"window": api.Window, "shading": api.Shading, "climate": api.Climate, "ventilation": api.Ventilation}
+TYPED = {"window": views.Window, "shading": views.Shading, "climate": views.Climate, "ventilation": views.Ventilation}
 DERIVED = {
     "window": ("area_m2", "glass_area_m2"),
     "climate": ("heats", "cools"),

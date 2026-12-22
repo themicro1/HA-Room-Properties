@@ -102,10 +102,10 @@ class AreaSensor(SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return the elements by type."""
-        from . import api
+        from . import views
 
         attributes: dict[str, Any] = {"area_id": self._area_id}
         for element in self._hub.query(area_id=self._area_id):
             key = PLURAL.get(element.type, element.type)
-            attributes.setdefault(key, []).append(api.view(self._hub, element))
+            attributes.setdefault(key, []).append(views.view(self._hub, element))
         return attributes

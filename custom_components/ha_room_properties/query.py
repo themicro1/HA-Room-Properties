@@ -168,7 +168,7 @@ def resolve_type(hass: HomeAssistant | None, name: str) -> str | None:
         if key in aliases:
             return type_key
     if hass is not None:
-        from .api import _hub
+        from .views import hub_of as _hub
 
         hub = _hub(hass)
         if hub is not None:
@@ -243,9 +243,9 @@ def _plain(value: Any) -> Any:
 
 def _known_values(hub: Any, element: Any) -> dict[str, Any]:
     """Return every value of an element by its API name, derived ones too."""
-    from . import api
+    from . import views
 
-    typed = api.VIEWS.get(element.type, api._element)(hub, element)
+    typed = views.VIEWS.get(element.type, views._element)(hub, element)
     values = typed.as_dict()
     attributes = values.pop("attributes", None)
     if isinstance(attributes, Mapping):
@@ -304,7 +304,7 @@ def query(
     include_shared: bool = True,
 ) -> list[Result]:
     """Return elements with the values asked for by name. Never raises for unknown names."""
-    from .api import _hub
+    from .views import hub_of as _hub
 
     if (hub := _hub(hass)) is None:
         return []

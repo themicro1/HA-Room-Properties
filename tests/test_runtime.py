@@ -3,11 +3,10 @@
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
-from custom_components.ha_room_properties import api
 from custom_components.ha_room_properties.const import DOMAIN, SIGNAL_UPDATED
 from custom_components.ha_room_properties.diagnostics import async_get_config_entry_diagnostics
 
-from .conftest import add_element, add_entity, element_subentry, hmip_entry, setup_entry
+from .conftest import add_element, add_entity, element_subentry, hmip_entry, setup_entry, typed
 from .test_sources import _rooms
 
 WINDOW = {
@@ -79,10 +78,10 @@ async def test_thermostat_rule(hass: HomeAssistant, areas) -> None:
     entry = await setup_entry(hass)
     add_element(entry, {"id": "c1", "type": "climate", "scope": "room", "area_ids": [areas["Bad"]], "attributes": {"emitter": "underfloor", "function": "heat"}})
     # One heating: the thermostat of the room
-    assert api.get_climate(hass, area_id=areas["Bad"])[0].climate_entity == "climate.bad"
+    assert typed(hass, "climate", areas["Bad"])[0].climate_entity == "climate.bad"
     add_element(entry, {"id": "c2", "type": "climate", "scope": "room", "area_ids": [areas["Bad"]], "attributes": {"emitter": "radiator", "function": "heat"}})
     # Two: each needs its own.
-    assert [c.climate_entity for c in api.get_climate(hass, area_id=areas["Bad"])] == [None, None]
+    assert [c.climate_entity for c in typed(hass, "climate", areas["Bad"])] == [None, None]
     assert "climate_entity" in entry.runtime_data.missing(entry.runtime_data.get("c1"))
 
 
@@ -106,9 +105,12 @@ async def test_sensor_signal_websocket_diagnostics(hass: HomeAssistant, areas, h
     assert hass.states.get("sensor.raumeigenschaften_buro") is not None
     assert hass.states.get("sensor.raumeigenschaften_bad").state == "0"
     client = await hass_ws_client(hass)
-    await client.send_json({"id": 1, "type": f"{DOMAIN}/list", "area_id": areas["Büro"]})
+    await client.send_json({"id": 1, "type": f"{DOMAIN}/query", "area_id": areas["Büro"], "fields": ["Name"]})
     response = await client.receive_json()
-    assert response["result"]["elements"][0]["name"] == "Dachfenster"
+    assert response["result"]["elements"][0]["values"]["Name"] == "Dachfenster"
+    # The old list command is gone
+    await client.send_json({"id": 3, "type": f"{DOMAIN}/list"})
+    assert (await client.receive_json())["success"] is False
     await client.send_json({"id": 2, "type": f"{DOMAIN}/types"})
     response = await client.receive_json()
     assert "window" in [t["key"] for t in response["result"]["types"]]
