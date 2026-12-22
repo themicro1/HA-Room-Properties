@@ -99,9 +99,15 @@ def _ignored_value(
     )
 
 
-def ignore_entry(key: str, now: str, field_key: str | None = None, value: Any = None) -> dict[str, Any]:
-    """Return an entry of the ignore list."""
+def ignore_entry(
+    key: str, now: str, field_key: str | None = None, value: Any = None, *, title: str | None = None, type_key: str | None = None
+) -> dict[str, Any]:
+    """Return an entry of the ignore list; title and type only help reading it."""
     entry: dict[str, Any] = {"key": key, "changed": now}
+    if title:
+        entry["title"] = title
+    if type_key:
+        entry["type"] = type_key
     if field_key:
         entry["field"] = field_key
         entry["value"] = value

@@ -3,93 +3,13 @@
     "step": {
       "user": {
         "title": "Raumeigenschaften einrichten",
-        "description": "Gefunden: **{found}** Elemente ({origins}).\nNach Art: {types}.\nMit fehlenden Angaben: {incomplete}, mögliche Doppelte: {duplicates}, nur vermutet: {guesses}.\n\nAls Nächstes werden Doppelte geklärt, dann wählst du, was übernommen wird, und nur Fehlendes wird abgefragt.",
+        "description": "Gefunden: **{found}** Elemente ({origins}).\nNach Art: {types}.\n\nNach dem Einrichten übernimmst du sie im Panel „Raumeigenschaften“ in der Seitenleiste: alles Eindeutige mit einem Klick, Doppelte und Unklares einzeln.",
         "data": {
           "glazing": "Standard-Verglasung",
           "enabled_types": "Eigenschaften in Gebrauch"
         },
         "data_description": {
           "enabled_types": "Später in den Optionen änderbar, dort auch eigene Eigenschaften."
-        }
-      },
-      "review_same": {
-        "title": "Mögliche Doppelte",
-        "description": "{count}× kennen zwei Quellen vielleicht dasselbe Element, aber nichts verbindet sie sicher (kein gemeinsamer Sensor oder Antrieb). In eckigen Klammern steht, was jede Quelle weiß.\n\nGewählte Paare werden zu einem Element zusammengeführt, die anderen bleiben getrennt. Vorausgewählt ist, wo es im Bereich nur diese beiden gibt.",
-        "data": {
-          "same": "Dasselbe Element"
-        }
-      },
-      "review_choose": {
-        "title": "Vorschläge",
-        "description": "{count} Vorschläge. „+“ ist neu, „≠“ ist ein abweichender Wert, „?“ ist nur vermutet. Nicht gewählte Vorschläge kommen beim nächsten Einlesen wieder, ignorierte nicht.",
-        "data": {
-          "accept": "Übernehmen",
-          "ignore": "Ignorieren"
-        }
-      },
-      "review_complete": {
-        "title": "Fehlende Angaben",
-        "description": "**{element}**: es fehlt {missing}. Leer lassen geht, das Element wird dann als Reparatur gemeldet. Noch {left} weitere.",
-        "data": {
-          "name": "Name",
-          "area": "Bereich",
-          "areas": "Bereiche",
-          "floors": "Stockwerke",
-          "parent": "Gehört zu",
-          "notes": "Notizen",
-          "kind": "Art",
-          "azimuth": "Richtung (0 = Nord, im Uhrzeigersinn)",
-          "tilt": "Neigung gegen die Waagerechte (90 = senkrecht)",
-          "opening": "Öffnungsart",
-          "glazing": "Verglasung",
-          "u_value": "U-Wert",
-          "g_value": "g-Wert",
-          "width_m": "Breite",
-          "height_m": "Höhe",
-          "sill_height_m": "Brüstungshöhe",
-          "frame_ratio": "Rahmenanteil (0–1)",
-          "sun": "Sonne erreicht das Fenster",
-          "contacts_open": "Sensoren „offen“ (allgemein)",
-          "contacts_sash_open": "Sensoren „Flügel offen“",
-          "contacts_sash_tilted": "Sensoren „Flügel gekippt“",
-          "contacts_combined": "Kombisensoren (offen/gekippt/zu)",
-          "actuators": "Fensterantriebe",
-          "mounting": "Montage",
-          "cover_entity": "Entität des Behangs",
-          "window_ids": "Fenster dahinter",
-          "shading_factor": "Abminderungsfaktor Fc (0–1)",
-          "emitter": "Wärmeübergabe",
-          "generator": "Erzeuger",
-          "function": "Funktion",
-          "climate_entity": "Thermostat bzw. Regler",
-          "mode_entity": "Entität für die Betriebsart",
-          "response": "Trägheit",
-          "power_kw": "Nennleistung",
-          "system": "System",
-          "air_role": "Rolle der Luft im Raum",
-          "phase": "Phase im Paar",
-          "fan_entity": "Entität des Lüfters",
-          "heat_recovery": "Wärmerückgewinnung",
-          "heat_recovery_efficiency": "Rückwärmezahl",
-          "moisture_recovery": "Feuchterückgewinnung",
-          "airflow_m3h": "Volumenstrom (Nennstufe)",
-          "airflow_max_m3h": "Volumenstrom maximal",
-          "usage": "Nutzung",
-          "floor_area_m2": "Grundfläche",
-          "ceiling_height_m": "Raumhöhe",
-          "conditioned": "Beheizung",
-          "contacts": "Türkontakte",
-          "device": "Gerät",
-          "entity": "Entität",
-          "capacity_l_day": "Entfeuchtungsleistung"
-        },
-        "data_description": {
-          "window_ids": "Ein Behang kann vor mehreren Fenstern sein.",
-          "parent": "Z. B. das Außengerät einer Klimaanlage oder die zentrale Lüftungsanlage.",
-          "climate_entity": "Nur nötig, wenn ein Raum mehrere Heizungen hat; sonst gilt der Raumthermostat.",
-          "contacts_combined": "Ein Sensor, der offen, gekippt und zu meldet, z. B. ein Fenstergriff.",
-          "phase": "Lüfter derselben Phase laufen gleich, die andere Phase gegenläufig.",
-          "floors": "Alle Bereiche dieser Stockwerke, auch später angelegte."
         }
       }
     },
@@ -101,11 +21,10 @@
     "step": {
       "init": {
         "title": "Raumeigenschaften",
+        "description": "Fenster, Heizungen, Lüftungen usw. pflegst du im Panel „Raumeigenschaften“ in der Seitenleiste oder mit der Raum-Karte im Dashboard. Hier legst du fest, welche Eigenschaften es gibt.",
         "menu_options": {
-          "rescan": "Neu einlesen",
           "settings": "Einstellungen",
-          "types": "Eigenschaften",
-          "ignored": "Ignorierliste"
+          "types": "Eigenschaften"
         }
       },
       "settings": {
@@ -142,6 +61,7 @@
       },
       "type_add": {
         "title": "Eigene Eigenschaft",
+        "description": "Vielleicht gibt es sie schon: [Liste der Eigenschaften und Werte](https://github.com/themicro1/HA-Room-Properties/blob/main/docs/PROPERTIES.md).",
         "data": {
           "name": "Name",
           "cardinality": "Wie oft je Bereich",
@@ -164,6 +84,7 @@
       },
       "type_field": {
         "title": "Feld von {type}",
+        "description": "Gleiche Namen und Einheiten wie in der [Liste der Eigenschaften](https://github.com/themicro1/HA-Room-Properties/blob/main/docs/PROPERTIES.md) helfen anderen Integrationen beim Finden.",
         "data": {
           "label": "Bezeichnung",
           "kind": "Art",
@@ -180,695 +101,24 @@
         "data": {
           "type": "Eigenschaft"
         }
-      },
-      "ignored": {
-        "title": "Ignorierliste",
-        "description": "Gewählte Einträge werden beim nächsten Einlesen wieder vorgeschlagen.",
-        "data": {
-          "allow": "Wieder zulassen"
-        }
-      },
-      "rescan": {
-        "title": "Neu einlesen"
-      },
-      "review_same": {
-        "title": "Mögliche Doppelte",
-        "description": "{count}× kennen zwei Quellen vielleicht dasselbe Element, aber nichts verbindet sie sicher (kein gemeinsamer Sensor oder Antrieb). In eckigen Klammern steht, was jede Quelle weiß.\n\nGewählte Paare werden zu einem Element zusammengeführt, die anderen bleiben getrennt. Vorausgewählt ist, wo es im Bereich nur diese beiden gibt.",
-        "data": {
-          "same": "Dasselbe Element"
-        }
-      },
-      "review_choose": {
-        "title": "Vorschläge",
-        "description": "{count} Vorschläge. „+“ ist neu, „≠“ ist ein abweichender Wert, „?“ ist nur vermutet. Nicht gewählte Vorschläge kommen beim nächsten Einlesen wieder, ignorierte nicht.",
-        "data": {
-          "accept": "Übernehmen",
-          "ignore": "Ignorieren"
-        }
-      },
-      "review_complete": {
-        "title": "Fehlende Angaben",
-        "description": "**{element}**: es fehlt {missing}. Leer lassen geht, das Element wird dann als Reparatur gemeldet. Noch {left} weitere.",
-        "data": {
-          "name": "Name",
-          "area": "Bereich",
-          "areas": "Bereiche",
-          "floors": "Stockwerke",
-          "parent": "Gehört zu",
-          "notes": "Notizen",
-          "kind": "Art",
-          "azimuth": "Richtung (0 = Nord, im Uhrzeigersinn)",
-          "tilt": "Neigung gegen die Waagerechte (90 = senkrecht)",
-          "opening": "Öffnungsart",
-          "glazing": "Verglasung",
-          "u_value": "U-Wert",
-          "g_value": "g-Wert",
-          "width_m": "Breite",
-          "height_m": "Höhe",
-          "sill_height_m": "Brüstungshöhe",
-          "frame_ratio": "Rahmenanteil (0–1)",
-          "sun": "Sonne erreicht das Fenster",
-          "contacts_open": "Sensoren „offen“ (allgemein)",
-          "contacts_sash_open": "Sensoren „Flügel offen“",
-          "contacts_sash_tilted": "Sensoren „Flügel gekippt“",
-          "contacts_combined": "Kombisensoren (offen/gekippt/zu)",
-          "actuators": "Fensterantriebe",
-          "mounting": "Montage",
-          "cover_entity": "Entität des Behangs",
-          "window_ids": "Fenster dahinter",
-          "shading_factor": "Abminderungsfaktor Fc (0–1)",
-          "emitter": "Wärmeübergabe",
-          "generator": "Erzeuger",
-          "function": "Funktion",
-          "climate_entity": "Thermostat bzw. Regler",
-          "mode_entity": "Entität für die Betriebsart",
-          "response": "Trägheit",
-          "power_kw": "Nennleistung",
-          "system": "System",
-          "air_role": "Rolle der Luft im Raum",
-          "phase": "Phase im Paar",
-          "fan_entity": "Entität des Lüfters",
-          "heat_recovery": "Wärmerückgewinnung",
-          "heat_recovery_efficiency": "Rückwärmezahl",
-          "moisture_recovery": "Feuchterückgewinnung",
-          "airflow_m3h": "Volumenstrom (Nennstufe)",
-          "airflow_max_m3h": "Volumenstrom maximal",
-          "usage": "Nutzung",
-          "floor_area_m2": "Grundfläche",
-          "ceiling_height_m": "Raumhöhe",
-          "conditioned": "Beheizung",
-          "contacts": "Türkontakte",
-          "device": "Gerät",
-          "entity": "Entität",
-          "capacity_l_day": "Entfeuchtungsleistung"
-        },
-        "data_description": {
-          "window_ids": "Ein Behang kann vor mehreren Fenstern sein.",
-          "parent": "Z. B. das Außengerät einer Klimaanlage oder die zentrale Lüftungsanlage.",
-          "climate_entity": "Nur nötig, wenn ein Raum mehrere Heizungen hat; sonst gilt der Raumthermostat.",
-          "contacts_combined": "Ein Sensor, der offen, gekippt und zu meldet, z. B. ein Fenstergriff.",
-          "phase": "Lüfter derselben Phase laufen gleich, die andere Phase gegenläufig.",
-          "floors": "Alle Bereiche dieser Stockwerke, auch später angelegte."
-        }
       }
     },
     "abort": {
-      "not_loaded": "Die Integration ist nicht geladen.",
-      "nothing_ignored": "Die Ignorierliste ist leer."
+      "not_loaded": "Die Integration ist nicht geladen."
     },
     "error": {
       "field_exists": "Dieses Feld gibt es schon.",
       "options_needed": "Bitte Auswahlwerte angeben."
     }
   },
-  "config_subentries": {
-    "window": {
-      "initiate_flow": {
-        "user": "Fenster hinzufügen"
-      },
-      "entry_type": "Fenster",
-      "step": {
-        "user": {
-          "title": "Art der Eigenschaft",
-          "data": {
-            "type": "Eigenschaft"
-          }
-        },
-        "scope": {
-          "title": "Fenster",
-          "description": "Gilt für einen Raum, mehrere Räume oder das ganze Haus?",
-          "data": {
-            "scope": "Geltungsbereich"
-          }
-        },
-        "element": {
-          "title": "Fenster",
-          "data": {
-            "name": "Name",
-            "area": "Bereich",
-            "areas": "Bereiche",
-            "floors": "Stockwerke",
-            "parent": "Gehört zu",
-            "notes": "Notizen",
-            "kind": "Art",
-            "azimuth": "Richtung (0 = Nord, im Uhrzeigersinn)",
-            "tilt": "Neigung gegen die Waagerechte (90 = senkrecht)",
-            "opening": "Öffnungsart",
-            "glazing": "Verglasung",
-            "u_value": "U-Wert",
-            "g_value": "g-Wert",
-            "width_m": "Breite",
-            "height_m": "Höhe",
-            "sill_height_m": "Brüstungshöhe",
-            "frame_ratio": "Rahmenanteil (0–1)",
-            "sun": "Sonne erreicht das Fenster",
-            "contacts_open": "Sensoren „offen“ (allgemein)",
-            "contacts_sash_open": "Sensoren „Flügel offen“",
-            "contacts_sash_tilted": "Sensoren „Flügel gekippt“",
-            "contacts_combined": "Kombisensoren (offen/gekippt/zu)",
-            "actuators": "Fensterantriebe"
-          },
-          "data_description": {
-            "parent": "Z. B. das Außengerät einer Klimaanlage oder die zentrale Lüftungsanlage.",
-            "contacts_combined": "Ein Sensor, der offen, gekippt und zu meldet, z. B. ein Fenstergriff.",
-            "floors": "Alle Bereiche dieser Stockwerke, auch später angelegte."
-          }
-        }
-      },
-      "abort": {
-        "not_loaded": "Die Integration ist nicht geladen.",
-        "reconfigure_successful": "Gespeichert.",
-        "unknown_type": "Diese Eigenschaft ist abgeschaltet oder gelöscht."
-      },
-      "error": {
-        "areas_needed": "Bitte genug Bereiche oder Stockwerke wählen (eine Raumverbindung braucht zwei Bereiche).",
-        "already_defined": "Dieser Bereich hat diese Eigenschaft schon.",
-        "fields_missing": "Bitte die zusätzlich angezeigten Felder ausfüllen."
-      }
-    },
-    "shading": {
-      "initiate_flow": {
-        "user": "Behang hinzufügen"
-      },
-      "entry_type": "Behang",
-      "step": {
-        "user": {
-          "title": "Art der Eigenschaft",
-          "data": {
-            "type": "Eigenschaft"
-          }
-        },
-        "scope": {
-          "title": "Behang",
-          "description": "Gilt für einen Raum, mehrere Räume oder das ganze Haus?",
-          "data": {
-            "scope": "Geltungsbereich"
-          }
-        },
-        "element": {
-          "title": "Behang",
-          "data": {
-            "name": "Name",
-            "area": "Bereich",
-            "areas": "Bereiche",
-            "floors": "Stockwerke",
-            "parent": "Gehört zu",
-            "notes": "Notizen",
-            "kind": "Art",
-            "mounting": "Montage",
-            "cover_entity": "Entität des Behangs",
-            "window_ids": "Fenster dahinter",
-            "shading_factor": "Abminderungsfaktor Fc (0–1)"
-          },
-          "data_description": {
-            "window_ids": "Ein Behang kann vor mehreren Fenstern sein.",
-            "parent": "Z. B. das Außengerät einer Klimaanlage oder die zentrale Lüftungsanlage.",
-            "floors": "Alle Bereiche dieser Stockwerke, auch später angelegte."
-          }
-        }
-      },
-      "abort": {
-        "not_loaded": "Die Integration ist nicht geladen.",
-        "reconfigure_successful": "Gespeichert.",
-        "unknown_type": "Diese Eigenschaft ist abgeschaltet oder gelöscht."
-      },
-      "error": {
-        "areas_needed": "Bitte genug Bereiche oder Stockwerke wählen (eine Raumverbindung braucht zwei Bereiche).",
-        "already_defined": "Dieser Bereich hat diese Eigenschaft schon.",
-        "fields_missing": "Bitte die zusätzlich angezeigten Felder ausfüllen."
-      }
-    },
-    "climate": {
-      "initiate_flow": {
-        "user": "Heizen/Kühlen hinzufügen"
-      },
-      "entry_type": "Heizen/Kühlen",
-      "step": {
-        "user": {
-          "title": "Art der Eigenschaft",
-          "data": {
-            "type": "Eigenschaft"
-          }
-        },
-        "scope": {
-          "title": "Heizen/Kühlen",
-          "description": "Gilt für einen Raum, mehrere Räume oder das ganze Haus?",
-          "data": {
-            "scope": "Geltungsbereich"
-          }
-        },
-        "element": {
-          "title": "Heizen/Kühlen",
-          "data": {
-            "name": "Name",
-            "area": "Bereich",
-            "areas": "Bereiche",
-            "floors": "Stockwerke",
-            "parent": "Gehört zu",
-            "notes": "Notizen",
-            "emitter": "Wärmeübergabe",
-            "generator": "Erzeuger",
-            "function": "Funktion",
-            "climate_entity": "Thermostat bzw. Regler",
-            "mode_entity": "Entität für die Betriebsart",
-            "response": "Trägheit",
-            "power_kw": "Nennleistung"
-          },
-          "data_description": {
-            "parent": "Z. B. das Außengerät einer Klimaanlage oder die zentrale Lüftungsanlage.",
-            "climate_entity": "Nur nötig, wenn ein Raum mehrere Heizungen hat; sonst gilt der Raumthermostat.",
-            "floors": "Alle Bereiche dieser Stockwerke, auch später angelegte."
-          }
-        }
-      },
-      "abort": {
-        "not_loaded": "Die Integration ist nicht geladen.",
-        "reconfigure_successful": "Gespeichert.",
-        "unknown_type": "Diese Eigenschaft ist abgeschaltet oder gelöscht."
-      },
-      "error": {
-        "areas_needed": "Bitte genug Bereiche oder Stockwerke wählen (eine Raumverbindung braucht zwei Bereiche).",
-        "already_defined": "Dieser Bereich hat diese Eigenschaft schon.",
-        "fields_missing": "Bitte die zusätzlich angezeigten Felder ausfüllen."
-      }
-    },
-    "ventilation": {
-      "initiate_flow": {
-        "user": "Lüftung hinzufügen"
-      },
-      "entry_type": "Lüftung",
-      "step": {
-        "user": {
-          "title": "Art der Eigenschaft",
-          "data": {
-            "type": "Eigenschaft"
-          }
-        },
-        "scope": {
-          "title": "Lüftung",
-          "description": "Gilt für einen Raum, mehrere Räume oder das ganze Haus?",
-          "data": {
-            "scope": "Geltungsbereich"
-          }
-        },
-        "element": {
-          "title": "Lüftung",
-          "data": {
-            "name": "Name",
-            "area": "Bereich",
-            "areas": "Bereiche",
-            "floors": "Stockwerke",
-            "parent": "Gehört zu",
-            "notes": "Notizen",
-            "system": "System",
-            "air_role": "Rolle der Luft im Raum",
-            "phase": "Phase im Paar",
-            "fan_entity": "Entität des Lüfters",
-            "mode_entity": "Entität für die Betriebsart",
-            "heat_recovery": "Wärmerückgewinnung",
-            "heat_recovery_efficiency": "Rückwärmezahl",
-            "moisture_recovery": "Feuchterückgewinnung",
-            "airflow_m3h": "Volumenstrom (Nennstufe)",
-            "airflow_max_m3h": "Volumenstrom maximal"
-          },
-          "data_description": {
-            "parent": "Z. B. das Außengerät einer Klimaanlage oder die zentrale Lüftungsanlage.",
-            "phase": "Lüfter derselben Phase laufen gleich, die andere Phase gegenläufig.",
-            "floors": "Alle Bereiche dieser Stockwerke, auch später angelegte."
-          }
-        }
-      },
-      "abort": {
-        "not_loaded": "Die Integration ist nicht geladen.",
-        "reconfigure_successful": "Gespeichert.",
-        "unknown_type": "Diese Eigenschaft ist abgeschaltet oder gelöscht."
-      },
-      "error": {
-        "areas_needed": "Bitte genug Bereiche oder Stockwerke wählen (eine Raumverbindung braucht zwei Bereiche).",
-        "already_defined": "Dieser Bereich hat diese Eigenschaft schon.",
-        "fields_missing": "Bitte die zusätzlich angezeigten Felder ausfüllen."
-      }
-    },
-    "room": {
-      "initiate_flow": {
-        "user": "Raumdaten hinzufügen"
-      },
-      "entry_type": "Raumdaten",
-      "step": {
-        "user": {
-          "title": "Art der Eigenschaft",
-          "data": {
-            "type": "Eigenschaft"
-          }
-        },
-        "scope": {
-          "title": "Raumdaten",
-          "description": "Gilt für einen Raum, mehrere Räume oder das ganze Haus?",
-          "data": {
-            "scope": "Geltungsbereich"
-          }
-        },
-        "element": {
-          "title": "Raumdaten",
-          "data": {
-            "name": "Name",
-            "area": "Bereich",
-            "areas": "Bereiche",
-            "floors": "Stockwerke",
-            "parent": "Gehört zu",
-            "notes": "Notizen",
-            "usage": "Nutzung",
-            "floor_area_m2": "Grundfläche",
-            "ceiling_height_m": "Raumhöhe",
-            "conditioned": "Beheizung"
-          },
-          "data_description": {
-            "parent": "Z. B. das Außengerät einer Klimaanlage oder die zentrale Lüftungsanlage.",
-            "floors": "Alle Bereiche dieser Stockwerke, auch später angelegte."
-          }
-        }
-      },
-      "abort": {
-        "not_loaded": "Die Integration ist nicht geladen.",
-        "reconfigure_successful": "Gespeichert.",
-        "unknown_type": "Diese Eigenschaft ist abgeschaltet oder gelöscht."
-      },
-      "error": {
-        "areas_needed": "Bitte genug Bereiche oder Stockwerke wählen (eine Raumverbindung braucht zwei Bereiche).",
-        "already_defined": "Dieser Bereich hat diese Eigenschaft schon.",
-        "fields_missing": "Bitte die zusätzlich angezeigten Felder ausfüllen."
-      }
-    },
-    "connection": {
-      "initiate_flow": {
-        "user": "Raumverbindung hinzufügen"
-      },
-      "entry_type": "Raumverbindung",
-      "step": {
-        "user": {
-          "title": "Art der Eigenschaft",
-          "data": {
-            "type": "Eigenschaft"
-          }
-        },
-        "scope": {
-          "title": "Raumverbindung",
-          "description": "Gilt für einen Raum, mehrere Räume oder das ganze Haus?",
-          "data": {
-            "scope": "Geltungsbereich"
-          }
-        },
-        "element": {
-          "title": "Raumverbindung",
-          "data": {
-            "name": "Name",
-            "area": "Bereich",
-            "areas": "Bereiche",
-            "floors": "Stockwerke",
-            "parent": "Gehört zu",
-            "notes": "Notizen",
-            "kind": "Art",
-            "contacts": "Türkontakte"
-          },
-          "data_description": {
-            "parent": "Z. B. das Außengerät einer Klimaanlage oder die zentrale Lüftungsanlage.",
-            "floors": "Alle Bereiche dieser Stockwerke, auch später angelegte."
-          }
-        }
-      },
-      "abort": {
-        "not_loaded": "Die Integration ist nicht geladen.",
-        "reconfigure_successful": "Gespeichert.",
-        "unknown_type": "Diese Eigenschaft ist abgeschaltet oder gelöscht."
-      },
-      "error": {
-        "areas_needed": "Bitte genug Bereiche oder Stockwerke wählen (eine Raumverbindung braucht zwei Bereiche).",
-        "already_defined": "Dieser Bereich hat diese Eigenschaft schon.",
-        "fields_missing": "Bitte die zusätzlich angezeigten Felder ausfüllen."
-      }
-    },
-    "air_treatment": {
-      "initiate_flow": {
-        "user": "Luftbehandlung hinzufügen"
-      },
-      "entry_type": "Luftbehandlung",
-      "step": {
-        "user": {
-          "title": "Art der Eigenschaft",
-          "data": {
-            "type": "Eigenschaft"
-          }
-        },
-        "scope": {
-          "title": "Luftbehandlung",
-          "description": "Gilt für einen Raum, mehrere Räume oder das ganze Haus?",
-          "data": {
-            "scope": "Geltungsbereich"
-          }
-        },
-        "element": {
-          "title": "Luftbehandlung",
-          "data": {
-            "name": "Name",
-            "area": "Bereich",
-            "areas": "Bereiche",
-            "floors": "Stockwerke",
-            "parent": "Gehört zu",
-            "notes": "Notizen",
-            "device": "Gerät",
-            "entity": "Entität",
-            "capacity_l_day": "Entfeuchtungsleistung",
-            "airflow_m3h": "Volumenstrom (Nennstufe)"
-          },
-          "data_description": {
-            "parent": "Z. B. das Außengerät einer Klimaanlage oder die zentrale Lüftungsanlage.",
-            "floors": "Alle Bereiche dieser Stockwerke, auch später angelegte."
-          }
-        }
-      },
-      "abort": {
-        "not_loaded": "Die Integration ist nicht geladen.",
-        "reconfigure_successful": "Gespeichert.",
-        "unknown_type": "Diese Eigenschaft ist abgeschaltet oder gelöscht."
-      },
-      "error": {
-        "areas_needed": "Bitte genug Bereiche oder Stockwerke wählen (eine Raumverbindung braucht zwei Bereiche).",
-        "already_defined": "Dieser Bereich hat diese Eigenschaft schon.",
-        "fields_missing": "Bitte die zusätzlich angezeigten Felder ausfüllen."
-      }
-    },
-    "custom": {
-      "initiate_flow": {
-        "user": "Eigene Eigenschaft hinzufügen"
-      },
-      "entry_type": "Eigene Eigenschaft",
-      "step": {
-        "user": {
-          "title": "Art der Eigenschaft",
-          "data": {
-            "type": "Eigenschaft"
-          }
-        },
-        "scope": {
-          "title": "Eigene Eigenschaft",
-          "description": "Gilt für einen Raum, mehrere Räume oder das ganze Haus?",
-          "data": {
-            "scope": "Geltungsbereich"
-          }
-        },
-        "element": {
-          "title": "Eigene Eigenschaft",
-          "data": {
-            "name": "Name",
-            "area": "Bereich",
-            "areas": "Bereiche",
-            "floors": "Stockwerke",
-            "parent": "Gehört zu",
-            "notes": "Notizen"
-          },
-          "data_description": {
-            "parent": "Z. B. das Außengerät einer Klimaanlage oder die zentrale Lüftungsanlage.",
-            "floors": "Alle Bereiche dieser Stockwerke, auch später angelegte."
-          }
-        }
-      },
-      "abort": {
-        "not_loaded": "Die Integration ist nicht geladen.",
-        "reconfigure_successful": "Gespeichert.",
-        "unknown_type": "Diese Eigenschaft ist abgeschaltet oder gelöscht."
-      },
-      "error": {
-        "areas_needed": "Bitte genug Bereiche oder Stockwerke wählen (eine Raumverbindung braucht zwei Bereiche).",
-        "already_defined": "Dieser Bereich hat diese Eigenschaft schon.",
-        "fields_missing": "Bitte die zusätzlich angezeigten Felder ausfüllen."
-      }
-    }
-  },
   "issues": {
     "incomplete": {
-      "title": "Angaben fehlen: {element}",
-      "fix_flow": {
-        "step": {
-          "complete": {
-            "title": "Fehlende Angaben",
-            "description": "**{element}**: es fehlt {missing}.",
-            "data": {
-              "name": "Name",
-              "area": "Bereich",
-              "areas": "Bereiche",
-              "floors": "Stockwerke",
-              "parent": "Gehört zu",
-              "notes": "Notizen",
-              "kind": "Art",
-              "azimuth": "Richtung (0 = Nord, im Uhrzeigersinn)",
-              "tilt": "Neigung gegen die Waagerechte (90 = senkrecht)",
-              "opening": "Öffnungsart",
-              "glazing": "Verglasung",
-              "u_value": "U-Wert",
-              "g_value": "g-Wert",
-              "width_m": "Breite",
-              "height_m": "Höhe",
-              "sill_height_m": "Brüstungshöhe",
-              "frame_ratio": "Rahmenanteil (0–1)",
-              "sun": "Sonne erreicht das Fenster",
-              "contacts_open": "Sensoren „offen“ (allgemein)",
-              "contacts_sash_open": "Sensoren „Flügel offen“",
-              "contacts_sash_tilted": "Sensoren „Flügel gekippt“",
-              "contacts_combined": "Kombisensoren (offen/gekippt/zu)",
-              "actuators": "Fensterantriebe",
-              "mounting": "Montage",
-              "cover_entity": "Entität des Behangs",
-              "window_ids": "Fenster dahinter",
-              "shading_factor": "Abminderungsfaktor Fc (0–1)",
-              "emitter": "Wärmeübergabe",
-              "generator": "Erzeuger",
-              "function": "Funktion",
-              "climate_entity": "Thermostat bzw. Regler",
-              "mode_entity": "Entität für die Betriebsart",
-              "response": "Trägheit",
-              "power_kw": "Nennleistung",
-              "system": "System",
-              "air_role": "Rolle der Luft im Raum",
-              "phase": "Phase im Paar",
-              "fan_entity": "Entität des Lüfters",
-              "heat_recovery": "Wärmerückgewinnung",
-              "heat_recovery_efficiency": "Rückwärmezahl",
-              "moisture_recovery": "Feuchterückgewinnung",
-              "airflow_m3h": "Volumenstrom (Nennstufe)",
-              "airflow_max_m3h": "Volumenstrom maximal",
-              "usage": "Nutzung",
-              "floor_area_m2": "Grundfläche",
-              "ceiling_height_m": "Raumhöhe",
-              "conditioned": "Beheizung",
-              "contacts": "Türkontakte",
-              "device": "Gerät",
-              "entity": "Entität",
-              "capacity_l_day": "Entfeuchtungsleistung"
-            },
-            "data_description": {
-              "window_ids": "Ein Behang kann vor mehreren Fenstern sein.",
-              "parent": "Z. B. das Außengerät einer Klimaanlage oder die zentrale Lüftungsanlage.",
-              "climate_entity": "Nur nötig, wenn ein Raum mehrere Heizungen hat; sonst gilt der Raumthermostat.",
-              "contacts_combined": "Ein Sensor, der offen, gekippt und zu meldet, z. B. ein Fenstergriff.",
-              "phase": "Lüfter derselben Phase laufen gleich, die andere Phase gegenläufig.",
-              "floors": "Alle Bereiche dieser Stockwerke, auch später angelegte."
-            }
-          }
-        },
-        "abort": {
-          "gone": "Das Element gibt es nicht mehr."
-        }
-      }
+      "title": "Bei {count} Elementen fehlen Angaben",
+      "description": "Zum Beispiel: {elements}.\n\nÜber „Mehr erfahren“ öffnet sich das Panel „Raumeigenschaften“ mit diesen Elementen."
     },
     "suggestions": {
       "title": "{count} neue Vorschläge für Raumeigenschaften",
-      "fix_flow": {
-        "step": {
-          "review_same": {
-            "title": "Mögliche Doppelte",
-            "description": "{count}× kennen zwei Quellen vielleicht dasselbe Element, aber nichts verbindet sie sicher (kein gemeinsamer Sensor oder Antrieb). In eckigen Klammern steht, was jede Quelle weiß.\n\nGewählte Paare werden zu einem Element zusammengeführt, die anderen bleiben getrennt. Vorausgewählt ist, wo es im Bereich nur diese beiden gibt.",
-            "data": {
-              "same": "Dasselbe Element"
-            }
-          },
-          "review_choose": {
-            "title": "Vorschläge",
-            "description": "{count} Vorschläge. „+“ ist neu, „≠“ ist ein abweichender Wert, „?“ ist nur vermutet. Nicht gewählte Vorschläge kommen beim nächsten Einlesen wieder, ignorierte nicht.",
-            "data": {
-              "accept": "Übernehmen",
-              "ignore": "Ignorieren"
-            }
-          },
-          "review_complete": {
-            "title": "Fehlende Angaben",
-            "description": "**{element}**: es fehlt {missing}. Leer lassen geht, das Element wird dann als Reparatur gemeldet. Noch {left} weitere.",
-            "data": {
-              "name": "Name",
-              "area": "Bereich",
-              "areas": "Bereiche",
-              "floors": "Stockwerke",
-              "parent": "Gehört zu",
-              "notes": "Notizen",
-              "kind": "Art",
-              "azimuth": "Richtung (0 = Nord, im Uhrzeigersinn)",
-              "tilt": "Neigung gegen die Waagerechte (90 = senkrecht)",
-              "opening": "Öffnungsart",
-              "glazing": "Verglasung",
-              "u_value": "U-Wert",
-              "g_value": "g-Wert",
-              "width_m": "Breite",
-              "height_m": "Höhe",
-              "sill_height_m": "Brüstungshöhe",
-              "frame_ratio": "Rahmenanteil (0–1)",
-              "sun": "Sonne erreicht das Fenster",
-              "contacts_open": "Sensoren „offen“ (allgemein)",
-              "contacts_sash_open": "Sensoren „Flügel offen“",
-              "contacts_sash_tilted": "Sensoren „Flügel gekippt“",
-              "contacts_combined": "Kombisensoren (offen/gekippt/zu)",
-              "actuators": "Fensterantriebe",
-              "mounting": "Montage",
-              "cover_entity": "Entität des Behangs",
-              "window_ids": "Fenster dahinter",
-              "shading_factor": "Abminderungsfaktor Fc (0–1)",
-              "emitter": "Wärmeübergabe",
-              "generator": "Erzeuger",
-              "function": "Funktion",
-              "climate_entity": "Thermostat bzw. Regler",
-              "mode_entity": "Entität für die Betriebsart",
-              "response": "Trägheit",
-              "power_kw": "Nennleistung",
-              "system": "System",
-              "air_role": "Rolle der Luft im Raum",
-              "phase": "Phase im Paar",
-              "fan_entity": "Entität des Lüfters",
-              "heat_recovery": "Wärmerückgewinnung",
-              "heat_recovery_efficiency": "Rückwärmezahl",
-              "moisture_recovery": "Feuchterückgewinnung",
-              "airflow_m3h": "Volumenstrom (Nennstufe)",
-              "airflow_max_m3h": "Volumenstrom maximal",
-              "usage": "Nutzung",
-              "floor_area_m2": "Grundfläche",
-              "ceiling_height_m": "Raumhöhe",
-              "conditioned": "Beheizung",
-              "contacts": "Türkontakte",
-              "device": "Gerät",
-              "entity": "Entität",
-              "capacity_l_day": "Entfeuchtungsleistung"
-            },
-            "data_description": {
-              "window_ids": "Ein Behang kann vor mehreren Fenstern sein.",
-              "parent": "Z. B. das Außengerät einer Klimaanlage oder die zentrale Lüftungsanlage.",
-              "climate_entity": "Nur nötig, wenn ein Raum mehrere Heizungen hat; sonst gilt der Raumthermostat.",
-              "contacts_combined": "Ein Sensor, der offen, gekippt und zu meldet, z. B. ein Fenstergriff.",
-              "phase": "Lüfter derselben Phase laufen gleich, die andere Phase gegenläufig.",
-              "floors": "Alle Bereiche dieser Stockwerke, auch später angelegte."
-            }
-          }
-        },
-        "abort": {
-          "gone": "Die Integration ist nicht geladen."
-        }
-      }
+      "description": "Die Quellen schlagen neue Elemente oder andere Werte vor. Über „Mehr erfahren“ öffnet sich das Panel „Raumeigenschaften“ mit den Vorschlägen."
     }
   },
   "selector": {
@@ -1058,6 +308,72 @@
       "options": {
         "ha_hmip_thermostate": "HA HMIP Thermostate",
         "entities": "Entitäten und Attribute je Bereich"
+      }
+    },
+    "field": {
+      "options": {
+        "name": "Name",
+        "area": "Bereich",
+        "areas": "Bereiche",
+        "floors": "Stockwerke",
+        "parent": "Gehört zu",
+        "notes": "Notizen",
+        "kind": "Art",
+        "azimuth": "Richtung (0 = Nord, im Uhrzeigersinn)",
+        "tilt": "Neigung gegen die Waagerechte (90 = senkrecht)",
+        "opening": "Öffnungsart",
+        "glazing": "Verglasung",
+        "u_value": "U-Wert",
+        "g_value": "g-Wert",
+        "width_m": "Breite",
+        "height_m": "Höhe",
+        "sill_height_m": "Brüstungshöhe",
+        "frame_ratio": "Rahmenanteil (0–1)",
+        "sun": "Sonne erreicht das Fenster",
+        "contacts_open": "Sensoren „offen“ (allgemein)",
+        "contacts_sash_open": "Sensoren „Flügel offen“",
+        "contacts_sash_tilted": "Sensoren „Flügel gekippt“",
+        "contacts_combined": "Kombisensoren (offen/gekippt/zu)",
+        "actuators": "Fensterantriebe",
+        "mounting": "Montage",
+        "cover_entity": "Entität des Behangs",
+        "window_ids": "Fenster dahinter",
+        "shading_factor": "Abminderungsfaktor Fc (0–1)",
+        "emitter": "Wärmeübergabe",
+        "generator": "Erzeuger",
+        "function": "Funktion",
+        "climate_entity": "Thermostat bzw. Regler",
+        "mode_entity": "Entität für die Betriebsart",
+        "response": "Trägheit",
+        "power_kw": "Nennleistung",
+        "system": "System",
+        "air_role": "Rolle der Luft im Raum",
+        "phase": "Phase im Paar",
+        "fan_entity": "Entität des Lüfters",
+        "heat_recovery": "Wärmerückgewinnung",
+        "heat_recovery_efficiency": "Rückwärmezahl",
+        "moisture_recovery": "Feuchterückgewinnung",
+        "airflow_m3h": "Volumenstrom (Nennstufe)",
+        "airflow_max_m3h": "Volumenstrom maximal",
+        "usage": "Nutzung",
+        "floor_area_m2": "Grundfläche",
+        "ceiling_height_m": "Raumhöhe",
+        "conditioned": "Beheizung",
+        "contacts": "Türkontakte",
+        "device": "Gerät",
+        "entity": "Entität",
+        "capacity_l_day": "Entfeuchtungsleistung",
+        "scope": "Geltungsbereich"
+      }
+    },
+    "field_description": {
+      "options": {
+        "window_ids": "Ein Behang kann vor mehreren Fenstern sein.",
+        "parent": "Z. B. das Außengerät einer Klimaanlage oder die zentrale Lüftungsanlage.",
+        "climate_entity": "Nur nötig, wenn ein Raum mehrere Heizungen hat; sonst gilt der Raumthermostat.",
+        "contacts_combined": "Ein Sensor, der offen, gekippt und zu meldet, z. B. ein Fenstergriff.",
+        "phase": "Lüfter derselben Phase laufen gleich, die andere Phase gegenläufig.",
+        "floors": "Alle Bereiche dieser Stockwerke, auch später angelegte."
       }
     }
   },
