@@ -9,7 +9,7 @@
           "enabled_types": "Properties in use"
         },
         "data_description": {
-          "enabled_types": "Can be changed later in the options, also own properties."
+          "enabled_types": "Can be changed later in the panel \"Room properties\" under \"Properties\", also own properties."
         }
       }
     },
@@ -18,97 +18,8 @@
     }
   },
   "options": {
-    "step": {
-      "init": {
-        "title": "Room properties",
-        "description": "Windows, heatings, ventilation etc. are kept in the panel \"Room properties\" in the sidebar or with the room card in a dashboard. Here you define which properties exist.",
-        "menu_options": {
-          "settings": "Settings",
-          "types": "Properties"
-        }
-      },
-      "settings": {
-        "title": "Settings",
-        "data": {
-          "glazing": "Default glazing",
-          "name_words": "Own words removed from device names (comma)",
-          "sources": "Sources",
-          "attribute_azimuth": "Attribute for direction (0 = north, clockwise)",
-          "attribute_tilt": "Attribute for tilt from the horizontal (90 = vertical)",
-          "attribute_glazing": "Attribute for glazing",
-          "attribute_width_m": "Attribute for width",
-          "attribute_height_m": "Attribute for height"
-        },
-        "data_description": {
-          "attribute_azimuth": "Name of the attribute at contacts and blinds (customize), empty = do not read."
-        }
-      },
-      "types": {
-        "title": "Properties",
-        "menu_options": {
-          "types_enable": "Switch on and off",
-          "type_add": "Define own property",
-          "type_edit": "Change own property",
-          "type_remove": "Remove own property"
-        }
-      },
-      "types_enable": {
-        "title": "Properties in use",
-        "description": "Properties switched off keep their data but are no longer shown, read or passed on.",
-        "data": {
-          "enabled_types": "Properties"
-        }
-      },
-      "type_add": {
-        "title": "Own property",
-        "description": "Maybe it exists already: [list of properties and values]({list_url}).",
-        "data": {
-          "name": "Name",
-          "cardinality": "How often per area",
-          "scopes": "Possible scopes",
-          "icon": "Icon",
-          "add_field": "Add a field next"
-        }
-      },
-      "type_edit": {
-        "title": "Change own property",
-        "data": {
-          "type": "Property",
-          "name": "Name",
-          "cardinality": "How often per area",
-          "scopes": "Possible scopes",
-          "icon": "Icon",
-          "remove_fields": "Remove fields",
-          "add_field": "Add a field next"
-        }
-      },
-      "type_field": {
-        "title": "Field of {type}",
-        "description": "Names and units as in the [list of properties]({list_url}) help other integrations find the value.",
-        "data": {
-          "label": "Label",
-          "kind": "Kind",
-          "required": "Required",
-          "unit": "Unit",
-          "options": "Choices (comma)",
-          "domains": "Domains of the entities (comma, e.g. sensor)",
-          "add_field": "Another field next"
-        }
-      },
-      "type_remove": {
-        "title": "Remove own property",
-        "description": "Stored elements are kept but no longer shown.",
-        "data": {
-          "type": "Property"
-        }
-      }
-    },
     "abort": {
-      "not_loaded": "The integration is not loaded."
-    },
-    "error": {
-      "field_exists": "This field exists already.",
-      "options_needed": "Please give the choices."
+      "use_panel": "Switching properties on and off, own properties, window defaults and reading are in the panel \"Room properties\" in the sidebar under **[Properties]({panel})**."
     }
   },
   "issues": {

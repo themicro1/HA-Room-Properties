@@ -20,15 +20,11 @@ from homeassistant.helpers import selector as sel
 
 from . import merge
 from .const import (
-    CARDINALITY_MULTIPLE,
-    CARDINALITY_SINGLE,
     CONF_ATTRIBUTE_NAMES,
     CONF_CUSTOM_TYPES,
     CONF_ENABLED_TYPES,
     CONF_GLAZING,
     CONF_NAME_WORDS,
-    CONF_SOURCES,
-    CUSTOM_PREFIX,
     DEFAULT_ATTRIBUTE_NAMES,
     DEFAULT_GLAZING,
     DOMAIN,
@@ -36,21 +32,13 @@ from .const import (
     ENTRY_VERSION,
     GLAZING,
     NAME,
-    PROPERTIES_URL,
-    SCOPE_ROOM,
-    SCOPES,
+    PANEL_URL,
 )
 from .labels import TYPE_LABELS, language
 from .property_types import (
     BUILTIN_TYPES,
-    CUSTOM_FIELD_KINDS,
-    ENTITIES,
-    ENTITY,
-    SELECT,
     all_types,
-    slug,
 )
-from .sources import READERS
 from .sources.base import GUESS
 from .sources.hmip import HMIP_DOMAIN
 from .suggestions import draft_hub
@@ -98,6 +86,10 @@ def overview(hub: Any, plan: merge.Plan) -> dict[str, str]:
     names = {HMIP_DOMAIN: "HA HMIP Thermostate", "entities": "Home Assistant"}
     kinds = Counter(TYPE_LABELS[lang].get(d.type, d.type) for d in drafts)
     return {
+        # Kept for texts of older versions still cached in a browser
+        "incomplete": "-",
+        "duplicates": "-",
+        "guesses": "-",
         "found": str(len(drafts)),
         "origins": ", ".join(f"{names.get(o, o)} {n}" for o, n in origins.items()) or "-",
         "types": ", ".join(f"{k} {n}" for k, n in kinds.items()) or "-",
@@ -149,270 +141,8 @@ class RoomPropertiesConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class RoomPropertiesOptionsFlow(OptionsFlow):
-    """Settings and the property types; elements are kept in the panel."""
+    """Properties and settings are kept in the panel; this only points there."""
 
-    def __init__(self) -> None:
-        """Initialize."""
-        self._custom: dict[str, Any] | None = None
-        self._editing: str | None = None
-
-    def _save(self, **values: Any) -> ConfigFlowResult:
-        return self.async_create_entry(data={**self.config_entry.options, **values})
-
-    async def async_step_init(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Choose what to do."""
-        if getattr(self.config_entry, "runtime_data", None) is None:
-            return self.async_abort(reason="not_loaded")
-        return self.async_show_menu(
-            step_id="init",
-            menu_options=["settings", "types"],
-        )
-
-    # Settings
-
-    async def async_step_settings(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Default glazing, names of attributes, sources."""
-        options = self.config_entry.options
-        if user_input is not None:
-            names = {
-                key: (user_input.get(f"attribute_{key}") or "").strip()
-                for key in DEFAULT_ATTRIBUTE_NAMES
-            }
-            return self._save(
-                **{
-                    CONF_GLAZING: user_input[CONF_GLAZING],
-                    CONF_NAME_WORDS: user_input.get(CONF_NAME_WORDS, ""),
-                    CONF_ATTRIBUTE_NAMES: names,
-                    CONF_SOURCES: list(user_input.get(CONF_SOURCES, [])),
-                }
-            )
-        names = {**DEFAULT_ATTRIBUTE_NAMES, **(options.get(CONF_ATTRIBUTE_NAMES) or {})}
-        fields: dict[Any, Any] = {
-            vol.Required(CONF_GLAZING, default=options.get(CONF_GLAZING, DEFAULT_GLAZING)): _glazing_choice(),
-            vol.Optional(CONF_NAME_WORDS, default=options.get(CONF_NAME_WORDS, "")): sel.TextSelector(),
-            vol.Optional(
-                CONF_SOURCES, default=options.get(CONF_SOURCES, [r.key for r in READERS])
-            ): sel.SelectSelector(
-                sel.SelectSelectorConfig(
-                    options=[r.key for r in READERS], multiple=True, translation_key="sources"
-                )
-            ),
-        }
-        for key in DEFAULT_ATTRIBUTE_NAMES:
-            fields[vol.Optional(f"attribute_{key}", default=names.get(key, ""))] = sel.TextSelector()
-        return self.async_show_form(step_id="settings", data_schema=vol.Schema(fields))
-
-    # Types
-
-    async def async_step_types(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Switch types on or off, define own types."""
-        menu = ["types_enable", "type_add"]
-        if self.config_entry.options.get(CONF_CUSTOM_TYPES):
-            menu += ["type_edit", "type_remove"]
-        return self.async_show_menu(step_id="types", menu_options=menu)
-
-    async def async_step_types_enable(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Choose the types in use."""
-        options = self.config_entry.options
-        if user_input is not None:
-            return self._save(**{CONF_ENABLED_TYPES: list(user_input.get(CONF_ENABLED_TYPES, []))})
-        enabled = options.get(CONF_ENABLED_TYPES) or list(all_types(options))
-        return self.async_show_form(
-            step_id="types_enable",
-            data_schema=vol.Schema(
-                {
-                    vol.Optional(CONF_ENABLED_TYPES, default=enabled): _type_choice(
-                        dict(options), language(self.hass.config.language)
-                    )
-                }
-            ),
-        )
-
-    def _custom_types(self) -> list[dict[str, Any]]:
-        return [dict(t) for t in self.config_entry.options.get(CONF_CUSTOM_TYPES, [])]
-
-    def _type_schema(self, current: dict[str, Any] | None) -> vol.Schema:
-        current = current or {}
-        fields: dict[Any, Any] = {
-            vol.Required("name", default=current.get("name", "")): sel.TextSelector(),
-            vol.Required(
-                "cardinality", default=current.get("cardinality", CARDINALITY_MULTIPLE)
-            ): sel.SelectSelector(
-                sel.SelectSelectorConfig(
-                    options=[CARDINALITY_MULTIPLE, CARDINALITY_SINGLE], translation_key="cardinality"
-                )
-            ),
-            vol.Required("scopes", default=current.get("scopes", [SCOPE_ROOM])): sel.SelectSelector(
-                sel.SelectSelectorConfig(options=list(SCOPES), multiple=True, translation_key="scope")
-            ),
-            vol.Optional("icon", default=current.get("icon", "mdi:tag-outline")): sel.IconSelector(),
-        }
-        if current.get("fields"):
-            fields[vol.Optional("remove_fields", default=[])] = sel.SelectSelector(
-                sel.SelectSelectorConfig(
-                    options=[
-                        sel.SelectOptionDict(value=f["key"], label=f.get("label") or f["key"])
-                        for f in current["fields"]
-                    ],
-                    multiple=True,
-                )
-            )
-        fields[vol.Optional("add_field", default=not current.get("fields"))] = sel.BooleanSelector()
-        return vol.Schema(fields)
-
-    async def async_step_type_add(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Name, how often and where an own type applies."""
-        if user_input is not None:
-            keys = {t["key"] for t in self._custom_types()}
-            key = f"{CUSTOM_PREFIX}{slug(user_input['name'])}"
-            number = 2
-            while key in keys:
-                key = f"{CUSTOM_PREFIX}{slug(user_input['name'])}_{number}"
-                number += 1
-            self._custom = {
-                "key": key,
-                "name": user_input["name"].strip(),
-                "cardinality": user_input["cardinality"],
-                "scopes": user_input["scopes"] or [SCOPE_ROOM],
-                "icon": user_input.get("icon") or "mdi:tag-outline",
-                "fields": [],
-            }
-            self._editing = None
-            if user_input.get("add_field"):
-                return await self.async_step_type_field()
-            return self._store_custom()
-        return self.async_show_form(
-            step_id="type_add",
-            data_schema=self._type_schema(None),
-            description_placeholders={"list_url": PROPERTIES_URL},
-        )
-
-    async def async_step_type_edit(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Choose an own type to change."""
-        types = self._custom_types()
-        if user_input is not None:
-            if TYPE in user_input:
-                self._editing = user_input[TYPE]
-                self._custom = next(t for t in types if t["key"] == self._editing)
-                return self.async_show_form(
-                    step_id="type_edit", data_schema=self._type_schema(self._custom)
-                )
-            assert self._custom is not None
-            removed = set(user_input.get("remove_fields", []))
-            self._custom.update(
-                name=user_input["name"].strip(),
-                cardinality=user_input["cardinality"],
-                scopes=user_input["scopes"] or [SCOPE_ROOM],
-                icon=user_input.get("icon") or self._custom.get("icon"),
-                fields=[f for f in self._custom.get("fields", []) if f["key"] not in removed],
-            )
-            if user_input.get("add_field"):
-                return await self.async_step_type_field()
-            return self._store_custom()
-        return self.async_show_form(
-            step_id="type_edit",
-            data_schema=vol.Schema({vol.Required(TYPE): self._custom_choice(types)}),
-        )
-
-    @staticmethod
-    def _custom_choice(types: list[dict[str, Any]]) -> sel.SelectSelector:
-        return sel.SelectSelector(
-            sel.SelectSelectorConfig(
-                options=[sel.SelectOptionDict(value=t["key"], label=t.get("name") or t["key"]) for t in types]
-            )
-        )
-
-    async def async_step_type_field(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Add a field to an own type."""
-        assert self._custom is not None
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            label = user_input["label"].strip()
-            key = slug(label)
-            keys = {f["key"] for f in self._custom["fields"]}
-            options = [o.strip() for o in (user_input.get("options") or "").split(",") if o.strip()]
-            if key in keys:
-                errors["label"] = "field_exists"
-            elif user_input["kind"] == SELECT and not options:
-                errors["options"] = "options_needed"
-            else:
-                field: dict[str, Any] = {
-                    "key": key,
-                    "label": label,
-                    "kind": user_input["kind"],
-                    "required": bool(user_input.get("required")),
-                }
-                if unit := (user_input.get("unit") or "").strip():
-                    field["unit"] = unit
-                if options:
-                    field["options"] = options
-                if user_input["kind"] in (ENTITY, ENTITIES):
-                    field["domains"] = [
-                        d.strip() for d in (user_input.get("domains") or "").split(",") if d.strip()
-                    ]
-                self._custom["fields"].append(field)
-                if user_input.get("add_field"):
-                    return await self.async_step_type_field()
-                return self._store_custom()
-        return self.async_show_form(
-            step_id="type_field",
-            data_schema=vol.Schema(
-                {
-                    vol.Required("label"): sel.TextSelector(),
-                    vol.Required("kind", default="text"): sel.SelectSelector(
-                        sel.SelectSelectorConfig(
-                            options=list(CUSTOM_FIELD_KINDS), translation_key="field_kind"
-                        )
-                    ),
-                    vol.Optional("required", default=False): sel.BooleanSelector(),
-                    vol.Optional("unit"): sel.TextSelector(),
-                    vol.Optional("options"): sel.TextSelector(),
-                    vol.Optional("domains"): sel.TextSelector(),
-                    vol.Optional("add_field", default=False): sel.BooleanSelector(),
-                }
-            ),
-            errors=errors,
-            description_placeholders={"type": self._custom["name"], "list_url": PROPERTIES_URL},
-        )
-
-    def _store_custom(self) -> ConfigFlowResult:
-        assert self._custom is not None
-        types = [t for t in self._custom_types() if t["key"] != self._custom["key"]]
-        types.append(self._custom)
-        enabled = list(self.config_entry.options.get(CONF_ENABLED_TYPES) or list(BUILTIN_TYPES))
-        if self._custom["key"] not in enabled:
-            enabled.append(self._custom["key"])
-        return self._save(**{CONF_CUSTOM_TYPES: types, CONF_ENABLED_TYPES: enabled})
-
-    async def async_step_type_remove(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Remove an own type; its elements stay stored but are hidden."""
-        types = self._custom_types()
-        if user_input is not None:
-            key = user_input[TYPE]
-            enabled = [k for k in self.config_entry.options.get(CONF_ENABLED_TYPES, []) if k != key]
-            return self._save(
-                **{
-                    CONF_CUSTOM_TYPES: [t for t in types if t["key"] != key],
-                    CONF_ENABLED_TYPES: enabled,
-                }
-            )
-        return self.async_show_form(
-            step_id="type_remove",
-            data_schema=vol.Schema({vol.Required(TYPE): self._custom_choice(types)}),
-        )
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Tell where the properties are managed."""
+        return self.async_abort(reason="use_panel", description_placeholders={"panel": f"/{PANEL_URL}?view=types"})

@@ -44,6 +44,10 @@ class Labels:
             return spec.label or spec.key
         return self._strings.get(f"{PREFIX}field.options.{spec.key}", spec.key)
 
+    def raw(self, key: str, default: str) -> str:
+        """Return a label of the selector translations by its key below "selector."."""
+        return self._strings.get(f"{PREFIX}{key}", default)
+
     def envelope(self, key: str) -> str:
         """Return the label of name, areas, floors, parent or notes."""
         key = {"area_ids": "areas", "floor_ids": "floors", "parent_id": "parent"}.get(key, key)

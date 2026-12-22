@@ -14,6 +14,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.translation import async_get_translations
 
+from . import type_admin
 from .const import (
     ATTR_AREA_IDS,
     ATTR_FLOOR_IDS,
@@ -34,7 +35,10 @@ P = f"{DOMAIN}/panel"
 @callback
 def async_register_panel_commands(hass: HomeAssistant) -> None:
     """Register the commands of the panel."""
-    for command in (ws_state, ws_save, ws_delete, ws_suggestions, ws_answer, ws_accept_all, ws_unignore, ws_rescan):
+    for command in (
+        ws_state, ws_save, ws_delete, ws_suggestions, ws_answer, ws_accept_all, ws_unignore, ws_rescan,
+        ws_types, ws_type_enable, ws_type_save, ws_type_delete, ws_settings,
+    ):  # fmt: skip
         websocket_api.async_register_command(hass, command)
 
 
@@ -220,3 +224,130 @@ async def ws_rescan(hass: HomeAssistant, connection: websocket_api.ActiveConnect
         return
     await hub.async_scan()
     connection.send_result(msg["id"], Suggestions(hub).view())
+
+
+# Property types and settings
+
+
+def _choices(labels: Labels, table: str, values: list[str]) -> list[dict[str, str]]:
+    return [{"value": v, "label": labels.raw(f"{table}.options.{v}", v)} for v in values]
+
+
+async def _types_view(hass: HomeAssistant, hub: RoomProperties, lang: str) -> dict[str, Any]:
+    from .const import CUSTOM_PREFIX
+    from .property_types import (
+        CARDINALITY_MULTIPLE,
+        CARDINALITY_SINGLE,
+        CUSTOM_FIELD_KINDS,
+    )
+    from .sources import READERS
+
+    labels = await _labels(hass, lang)
+    names = TYPE_LABELS[language(lang)]
+    options = hub.entry.options
+    enabled = set(type_admin.enabled_keys(options))
+    definitions = {d["key"]: d for d in type_admin.custom_definitions(options)}
+    used = {}
+    for element in hub.elements.values():
+        used[element.type] = used.get(element.type, 0) + 1
+    types = []
+    for key, ptype in hub.all_types.items():
+        types.append(
+            {
+                "key": key,
+                "label": names.get(key) if ptype.builtin else (ptype.name or key),
+                "icon": ptype.icon,
+                "builtin": ptype.builtin,
+                "enabled": key in enabled,
+                "fields": len(ptype.fields),
+                "elements": used.get(key, 0),
+                "definition": definitions.get(key) if key.startswith(CUSTOM_PREFIX) else None,
+            }
+        )
+    window = hub.all_types.get("window")
+    glazing_field = window.field("glazing") if window else None
+    return {
+        "types": types,
+        "settings": type_admin.settings_of(options, [r.key for r in READERS]),
+        "sources": _choices(labels, "sources", [r.key for r in READERS]),
+        "glazing": [
+            {"value": v, "label": labels.option(window, glazing_field, v)}
+            for v in (glazing_field.options if glazing_field else ())
+            if v != "custom"
+        ],
+        "kinds": _choices(labels, "field_kind", list(CUSTOM_FIELD_KINDS)),
+        "cardinality": _choices(labels, "cardinality", [CARDINALITY_MULTIPLE, CARDINALITY_SINGLE]),
+        "scopes": [{"value": s, "label": labels.scope(s)} for s in type_admin.SCOPES],
+    }
+
+
+async def _apply(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any], change: Any
+) -> None:
+    if (hub := _hub(hass, connection, msg["id"])) is None:
+        return
+    try:
+        options = change(dict(hub.entry.options))
+    except type_admin.TypeDefinitionError as err:
+        connection.send_error(msg["id"], str(err), str(err))
+        return
+    if isinstance(options, tuple):
+        options = options[0]
+    hass.config_entries.async_update_entry(hub.entry, options=options)
+    hub.async_entry_updated()
+    connection.send_result(msg["id"], await _types_view(hass, hub, msg.get("language") or hass.config.language))
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): f"{P}/types", vol.Optional("language"): str})
+@websocket_api.async_response
+async def ws_types(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Return every type, switched on or not, and the settings."""
+    if (hub := _hub(hass, connection, msg["id"])) is None:
+        return
+    connection.send_result(msg["id"], await _types_view(hass, hub, msg.get("language") or hass.config.language))
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{P}/type_enable",
+        vol.Required("key"): str,
+        vol.Required("enabled"): bool,
+        vol.Optional("language"): str,
+    }
+)
+@websocket_api.async_response
+async def ws_type_enable(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Switch a type on or off; its elements stay stored."""
+    await _apply(hass, connection, msg, lambda o: type_admin.set_enabled(o, msg["key"], msg["enabled"]))
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{P}/type_save", vol.Required("definition"): dict, vol.Optional("language"): str}
+)
+@websocket_api.async_response
+async def ws_type_save(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Add or change an own type."""
+    await _apply(hass, connection, msg, lambda o: type_admin.save_custom(o, msg["definition"]))
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{P}/type_delete", vol.Required("key"): str, vol.Optional("language"): str}
+)
+@websocket_api.async_response
+async def ws_type_delete(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Remove an own type; its elements stay stored but hidden."""
+    await _apply(hass, connection, msg, lambda o: type_admin.delete_custom(o, msg["key"]))
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{P}/settings", vol.Required("settings"): dict, vol.Optional("language"): str}
+)
+@websocket_api.async_response
+async def ws_settings(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Change the default glazing, the attribute names, the sources or the name words."""
+    await _apply(hass, connection, msg, lambda o: type_admin.save_settings(o, msg["settings"]))
