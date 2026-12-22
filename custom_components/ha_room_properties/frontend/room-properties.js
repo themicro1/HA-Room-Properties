@@ -998,6 +998,8 @@ class RoomPropertiesPanel extends HTMLElement {
     const params = new URLSearchParams(window.location.search);
     this.view = params.get("view") || "room";
     this.areaId = params.get("area");
+    // ?edit=1 (e.g. the link at a room's device) opens the room ready to edit
+    this.startEditing = params.get("edit") === "1";
     this.stop = RpData.get(this._hass).listen((state, error) => { this.state = state; this.error = error; this.renderNav(); this.renderMain(); });
     this.renderShell();
   }
@@ -1156,7 +1158,9 @@ class RoomPropertiesPanel extends HTMLElement {
         this.room.hass = this._hass;
         main.appendChild(this.room);
       }
-      this.room.setRoom(this.areaId, { editing: this.room.areaId === this.areaId ? this.room.editing : false });
+      const editing = this.startEditing || (this.room.areaId === this.areaId ? this.room.editing : false);
+      if (this.state) this.startEditing = false;
+      this.room.setRoom(this.areaId, { editing });
       return;
     }
     this.room = null;

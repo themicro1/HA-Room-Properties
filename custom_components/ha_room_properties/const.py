@@ -12,7 +12,7 @@ VERSION: Final = "0.4.0"
 # Raised for every new or changed function, also optional extensions
 API_VERSION_CURRENT: Final = 4
 # Raised only for breaking changes: something goes away or behaves differently
-API_VERSION_COMPATIBLE: Final = 2
+API_VERSION_COMPATIBLE: Final = 3
 # Version of the stored data of the config entry
 ENTRY_VERSION: Final = 1
 # 2: elements in their own storage, no more subentries

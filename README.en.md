@@ -90,7 +90,7 @@ Floor plan integrations are not read yet. Other integrations register their elem
 
 ## Sensor per area
 
-Every area with elements gets two sensors. **Properties** (e.g. `sensor.room_properties_bath_properties`) shows as text what the room has, e.g. "2× Window, 1× Shading". The hidden sensor `sensor.room_properties_bath` is meant for templates. State: number of elements. Attributes: the elements by kind (`windows`, `shading`, `climate`, `ventilation`, …) with resolved values (e.g. U and g value). The attributes are not stored in the recorder.
+Every area with elements gets a sensor, e.g. `sensor.room_properties_bath`, on a device of its own in the area. State: what the room has, as text, e.g. "2× Window, 1× Shading". The link at the device opens the panel at this room, ready to edit (admins only). Attributes: `count` (number of elements), the elements by kind (`windows`, `shading`, `climate`, `ventilation`, …) with resolved values (e.g. U and g value). The attributes are not stored in the recorder.
 
 ## For developers
 

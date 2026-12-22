@@ -106,14 +106,15 @@ async def test_sensor_signal_websocket_diagnostics(hass: HomeAssistant, areas, h
     window = {**WINDOW, "area_ids": [areas["Bad"]]}
     entry = await setup_entry(hass, subentries=[element_subentry(window)])
     state = hass.states.get("sensor.raumeigenschaften_bad")
-    assert state is not None and state.state == "1"
+    # Text for people; the number and the elements are attributes
+    assert state is not None and state.state == "1× Window"
+    assert state.attributes["count"] == 1
     assert state.attributes["windows"][0]["u_value"] == 0.6
-    # The text for people; the count sensor above is hidden
-    assert hass.states.get("sensor.raumeigenschaften_bad_properties").state == "1× Window"
-    from homeassistant.helpers import entity_registry as er
+    from homeassistant.helpers import device_registry as dr
 
-    assert er.async_get(hass).async_get("sensor.raumeigenschaften_bad").hidden_by is not None
-    assert er.async_get(hass).async_get("sensor.raumeigenschaften_bad_properties").hidden_by is None
+    device = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, f"{entry.entry_id}_{areas['Bad']}"), entry.entry_id)
+    assert device.area_id == areas["Bad"]
+    assert device.configuration_url == f"homeassistant://room-properties?area={areas['Bad']}&edit=1"
     updates = []
     from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
@@ -126,7 +127,8 @@ async def test_sensor_signal_websocket_diagnostics(hass: HomeAssistant, areas, h
     assert updates and updates[0].area_ids == {areas["Bad"], areas["Büro"]}
     assert hub.title(hub.get("w1")) == "Büro · Dachfenster"
     assert hass.states.get("sensor.raumeigenschaften_buro") is not None
-    assert hass.states.get("sensor.raumeigenschaften_bad").state == "0"
+    assert hass.states.get("sensor.raumeigenschaften_bad").state == ""
+    assert hass.states.get("sensor.raumeigenschaften_bad").attributes["count"] == 0
     client = await hass_ws_client(hass)
     await client.send_json({"id": 1, "type": f"{DOMAIN}/query", "area_id": areas["Büro"], "fields": ["Name"]})
     response = await client.receive_json()
@@ -139,3 +141,25 @@ async def test_sensor_signal_websocket_diagnostics(hass: HomeAssistant, areas, h
     assert "window" in [t["key"] for t in response["result"]["types"]]
     diagnostics = await async_get_config_entry_diagnostics(hass, entry)
     assert diagnostics["elements"][0]["data"]["id"] == "w1"
+
+
+async def test_sensor_of_older_version_moves_to_area_device(hass: HomeAssistant, areas) -> None:
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import entity_registry as er
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    entry = MockConfigEntry(domain=DOMAIN, title="Raumeigenschaften", options={"glazing": "double"}, version=1, minor_version=2)
+    entry.add_to_hass(hass)
+    old = dr.async_get(hass).async_get_or_create(config_entry_id=entry.entry_id, identifiers={(DOMAIN, entry.entry_id)}, name="Raumeigenschaften")
+    er.async_get(hass).async_get_or_create(
+        "sensor", DOMAIN, f"{entry.entry_id}_{areas['Bad']}", config_entry=entry, device_id=old.id,
+        suggested_object_id="raumeigenschaften_bad", has_entity_name=True, original_name="Bad",
+    )
+    er.async_get(hass).async_update_entity("sensor.raumeigenschaften_bad", area_id=areas["Bad"])
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    add_element(entry, {**WINDOW, "area_ids": [areas["Bad"]]})
+    await hass.async_block_till_done()
+    state = hass.states.get("sensor.raumeigenschaften_bad")
+    assert state is not None and state.attributes["count"] == 1
+    assert er.async_get(hass).async_get("sensor.raumeigenschaften_bad").area_id is None
+    assert dr.async_get(hass).async_get(old.id) is None

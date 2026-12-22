@@ -1,6 +1,6 @@
 {
  "current": 4,
- "compatible": 2,
+ "compatible": 3,
  "python": {
   "Result": "class(id: str, type: str, title: str, area_ids: tuple[str, ...], values: Mapping[str, Any], unknown: tuple[str, ...], missing: tuple[str, ...], resolved: Mapping[str, str])",
   "SIGNAL_UPDATED": "'ha_room_properties_updated'",

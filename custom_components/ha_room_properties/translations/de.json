@@ -341,15 +341,5 @@
         "floors": "Alle Bereiche dieser Stockwerke, auch später angelegte."
       }
     }
-  },
-  "entity": {
-    "sensor": {
-      "area": {
-        "name": "{area}"
-      },
-      "summary": {
-        "name": "{area} Eigenschaften"
-      }
-    }
   }
 }

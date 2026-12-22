@@ -341,15 +341,5 @@
         "floors": "All areas of these floors, also ones added later."
       }
     }
-  },
-  "entity": {
-    "sensor": {
-      "area": {
-        "name": "{area}"
-      },
-      "summary": {
-        "name": "{area} properties"
-      }
-    }
   }
 }
