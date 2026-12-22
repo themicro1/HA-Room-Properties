@@ -93,3 +93,51 @@ def element_subentry(data: dict) -> ConfigSubentryData:
         title=data.get("name") or data["type"],
         unique_id=data["id"],
     )
+
+
+def add_element(entry: MockConfigEntry, data: dict) -> str:
+    """Store an element as the panel does; return its id."""
+    from custom_components.ha_room_properties.model import Element
+
+    from uuid import uuid4
+
+    element = Element.from_data({"id": uuid4().hex, **data})
+    entry.runtime_data.async_save(element)
+    return element.id
+
+
+class Ws:
+    """Send panel commands and return the result."""
+
+    def __init__(self, hass: HomeAssistant, connect) -> None:
+        """Initialize; connect on the first command, once everything is set up."""
+        self.hass = hass
+        self.connect = connect
+        self.client = None
+        self.next_id = 1
+
+    async def __call__(self, command: str, **data):
+        """Send a command; return (result, error)."""
+        if self.client is None:
+            self.client = await self.connect(self.hass)
+        self.next_id += 1
+        await self.client.send_json({"id": self.next_id, "type": f"{DOMAIN}/{command}", **data})
+        response = await self.client.receive_json()
+        return response.get("result"), response.get("error")
+
+
+@pytest.fixture
+def ws(hass: HomeAssistant, hass_ws_client) -> Ws:
+    """Panel commands as an admin."""
+    return Ws(hass, hass_ws_client)
+
+
+def typed(hass: HomeAssistant, type_key: str, area_id: str | None = None, *, include_shared: bool = True) -> list:
+    """Return the typed views of a type, as the sensor and the query see them."""
+    from custom_components.ha_room_properties import views
+
+    hub = views.hub_of(hass)
+    if hub is None:
+        return []
+    build = views.VIEWS.get(type_key, views._element)
+    return [build(hub, e) for e in hub.query(type_key, area_id, include_shared=include_shared)]

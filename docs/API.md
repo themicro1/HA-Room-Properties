@@ -15,20 +15,31 @@ UI only.
 from custom_components.ha_room_properties import api   # only this module is public
 
 if api.is_loaded(hass):                       # always check first
-    windows = api.get_windows(hass, area_id="bath")        # list[api.Window]
-    heating = api.get_climate(hass, area_id="bath")        # incl. group/house elements
-    anything = api.get_elements(hass, "custom_smoke_detector")
+    # By name, in your own words; unknown names come back as api.UNKNOWN, never raise
+    for w in api.query(hass, "window", ["direction", "tilt", "shutter"], area_id="bath"):
+        w["direction"], w["tilt"], w["shutter"], w.unknown, w.missing
+    heating = api.query(hass, "Heizung", ["Thermostat", "Wärmeübergabe"], area_id="bath")  # incl. group/house
+    own = api.query(hass, "custom_smoke_detector")        # all values of an own type
 async_dispatcher_connect(hass, api.SIGNAL_UPDATED, on_update)  # Update(types, area_ids)
 ```
 
-- **Read only.** Never write into the config entry or subentries of
-  `ha_room_properties`. Users change data in its UI; sources are read by the
-  integration itself.
+- **Read only.** Never write into the config entry or the storage
+  (`.storage/ha_room_properties.<entry_id>`) of `ha_room_properties`. Users
+  change data in its panel or room card; sources are read by the integration
+  itself.
+- **Ask by name, expect "unknown".** Names you ask for are resolved through
+  the "also called" table; a name nobody knows gives `api.UNKNOWN` (falsy),
+  an unknown type or element an empty result. Nothing raises. Your code must
+  handle `UNKNOWN`, `None` (known, not entered) and empty tuples.
+- All names, units and allowed values: [PROPERTIES.md](PROPERTIES.md).
 - Put `"after_dependencies": ["ha_room_properties"]` into your `manifest.json`
   so you are set up after it when both exist. Do **not** make it a hard
   `dependency`: your integration must work without it.
-- Check `api.API_VERSION >= 1`. It is raised only when a field changes meaning
-  or disappears. New fields and new types do not raise it.
+- Check `api.API_VERSION >= 2`. It is raised only when a name changes meaning
+  or disappears; a renamed field keeps its old name as an alias. New fields
+  and new types do not raise it. Version 2 (0.2.0) removed the typed getters
+  of version 1 (`get_windows`, `get_climate`, …, the `Window`/`Climate`
+  classes and the WebSocket command `list`); ask by name instead.
 - Without Python: use the **sensor per area** (templates) or the **WebSocket**
   commands (cards, external tools).
 
@@ -58,27 +69,32 @@ skip or handle them, e.g. a window without `azimuth`.
 
 ## Python API
 
-All functions are `@callback` (call from the event loop, no `await`); each also
-exists as `async_get_…` with the same arguments.
-
 | Function | Returns |
 |---|---|
 | `is_loaded(hass)` | `True` if the integration is set up and running |
-| `get_windows(hass, *, area_id=None)` | `list[Window]` |
-| `get_shading(hass, *, area_id=None)` | `list[Shading]` |
-| `get_climate(hass, *, area_id=None, include_shared=True)` | `list[Climate]` |
-| `get_ventilation(hass, *, area_id=None, include_shared=True)` | `list[Ventilation]` |
-| `get_elements(hass, type_key=None, *, area_id=None, include_shared=True)` | `list[Element]`, any type incl. `room`, `connection`, `air_treatment`, `custom_*` |
-| `get_types(hass)` | the enabled types with their fields (see `types` below) |
-| `register_source(hass, key, name, get_elements)` | offer your own elements (see below); returns the unregister callable |
+| `query(hass, element_type=None, fields=None, *, area_id=None, element_id=None, include_shared=True)` | `list[Result]`, see [Query by name](#abfrage-nach-namen--query-by-name); `fields=None` gives all values |
+| `async_query(…)` | the same, as a coroutine |
+| `get_value(hass, element_id, name)` | one value, or `UNKNOWN` |
+| `register_aliases(hass, element_type, {your_name: api_name})` | adds your own names |
+| `resolve_type(hass, name)` | the type key of a name (`"Rollladen"` → `"shading"`), or None |
+| `normalize(name)` | a name as it is compared |
+| `get_types(hass)` | the enabled types with their fields (names, kinds, units, options) |
+| `register_source(hass, key, name, get_elements)` | offer your own elements, see [Offering elements](#offering-elements-register_source); returns the unregister callable |
 | `source_changed(hass, key)` | tell Room Properties that your elements changed |
 
-When not loaded, every getter returns `[]`. Results are frozen dataclasses with
-`as_dict()`; sorted by title.
+`query`, `get_value`, `get_types` and `is_loaded` are `@callback` (call from
+the event loop, no `await`). When not loaded, `query` returns `[]` and
+`get_value` returns `UNKNOWN`. Results are sorted by title.
 
-### `Window`
+## Values by type
 
-| Attribute | Type | Notes |
+The names below are the API names; every alias in
+[PROPERTIES.md](PROPERTIES.md) works as well. Lists of entities are tuples in
+Python and lists in JSON.
+
+### `window`
+
+| Name | Type | Notes |
 |---|---|---|
 | `id`, `area_id`, `name`, `title` | str | `title` = "Area · Name" |
 | `kind` | str | `window`, `door` (window/balcony door), `roof_window` |
@@ -90,7 +106,7 @@ When not loaded, every getter returns `[]`. Results are frozen dataclasses with
 | `u_value`, `g_value` | float | from the table, or own values for `custom` |
 | `width_m`, `height_m`, `sill_height_m` | float or None | opening size, sill height |
 | `frame_ratio` | float or None | 0–1; 0.3 if size known and nothing set |
-| `area_m2`, `glass_area_m2` | property | from size and frame ratio |
+| `area_m2`, `glass_area_m2` | float or None | derived from size and frame ratio |
 | `sun` | bool | False: no direct sun (basement, built over, shaded) |
 | `contacts` | tuple[str] | all sensors below, de-duplicated |
 | `contacts_open` | tuple[str] | `binary_sensor`, "open" in general |
@@ -114,7 +130,7 @@ Glazing table (U in W/(m²·K), g):
 | `solar_double` | 1.1 | 0.35 |
 | `solar_triple` | 0.6 | 0.30 |
 
-### `Shading`
+### `shading`
 
 `id`, `area_id`, `name`, `title`, `kind` (`roller_shutter`, `venetian_blind`,
 `raffstore`, `roller_blind`, `pleated_blind`, `awning`, `vertical_awning`,
@@ -122,19 +138,19 @@ Glazing table (U in W/(m²·K), g):
 `integrated`), `cover_entity`, `window_ids` (one shading can cover **several**
 windows), `shading_factor` (Fc, 0–1), `notes`, `complete`, `changed`.
 
-### `Climate`
+### `climate`
 
 `id`, `scope`, `area_ids`, `floor_ids`, `parent_id`, `name`, `title`,
-`emitter`, `generator`, `function` (`heat`, `cool`, `both`; properties
+`emitter`, `generator`, `function` (`heat`, `cool`, `both`; derived
 `heats`, `cools`), `climate_entity`, `mode_entity`, `response` (`slow`,
 `medium`, `fast`), `power_kw`, `notes`, `complete`, `changed`.
 
 **Thermostat rule:** if an area has exactly one `room` climate element without
-its own `climate_entity`, the API returns the single `climate` entity of that
+its own `climate_entity`, the query returns the single `climate` entity of that
 area. With two or more in one area each must name its own; otherwise
 `climate_entity` is None and the element is incomplete.
 
-### `Ventilation`
+### `ventilation`
 
 `id`, `scope`, `area_ids`, `floor_ids`, `parent_id`, `name`, `title`,
 `system` (`central`, `decentral_pushpull`, `decentral_continuous`, `exhaust`,
@@ -144,19 +160,21 @@ phase opposite), `fan_entity`, `mode_entity`, `heat_recovery`,
 `heat_recovery_efficiency` (%), `moisture_recovery`, `airflow_m3h`,
 `airflow_max_m3h`, `notes`, `complete`, `changed`.
 
-Since 0.2.0, where the unit shows what it does and measures (entity ids, all
-optional): `state_entity` (what runs now), `strength_entity` (current
-strength, %), `temperature_entity` and `humidity_entity` (room values the unit
-measures), `co2_entity`, `heat_recovery_entity` (measured heat recovery, %),
-`problem_entity` (`binary_sensor`, on = fault), `room_logic_entity` (what the
-unit's own room automation does).
+Where the unit shows what it does and measures (entity ids, all optional):
+`state_entity` (Zustand: what runs now), `strength_entity` (Stärke: current
+strength, %), `temperature_entity` and `humidity_entity` (Raumtemperatur,
+Raumfeuchte: room values the unit measures), `co2_entity`,
+`heat_recovery_entity` (measured heat recovery, %), `problem_entity`
+(Störung: `binary_sensor`, on = fault), `room_logic_entity` (Raumlogik: what
+the unit's own room automation does).
 
-### `Element` (any type)
+### Other and own types
 
 `id`, `type`, `scope`, `area_ids`, `floor_ids`, `parent_id`, `name`, `title`,
-`notes`, `attributes` (all fields of the type, resolved), `complete`,
-`changed`. Fields of user-defined types have slug keys made from their label
-(e.g. label "Geprüft am" → `geprueft_am`); use `get_types()` to discover them.
+`notes`, `complete`, `changed`, and every field of the type, resolved. Fields
+of user-defined types have slug keys made from their label (e.g. label
+"Geprüft am" → `geprueft_am`), so asking for "Geprüft am" finds them; use
+`get_types()` to discover them.
 
 ### Changes
 
@@ -176,7 +194,21 @@ Also listen to `SIGNAL_CONFIG_ENTRY_CHANGED` (from `homeassistant.config_entries
 for domain `ha_room_properties` to notice when it is loaded, unloaded or
 removed, and fall back to your own data then.
 
-### Offering elements (`register_source`)
+### Recommended consumer pattern
+
+1. Keep your own data as a fallback. Do not delete it when Room Properties
+   appears.
+2. If `api.is_loaded(hass)`: ask by name with `api.query()` and show "managed
+   in Room Properties" in your own editor. Treat `UNKNOWN`, `None` and empty
+   lists as "not known here" and fall back to your own value.
+3. While Room Properties is configured but not loaded yet (startup), use the
+   last values you received (cache them in your own `Store`).
+4. If it is removed, offer the user (repair) to take the last values over.
+   Never overwrite silently.
+
+
+
+## Offering elements (`register_source`)
 
 An integration that knows elements of rooms (e.g. ventilation units it
 controls) offers them instead of writing anything:
@@ -204,38 +236,63 @@ api.source_changed(hass, "my_domain")          # after your data changed
 
 - `key` of the source: usually your domain, without `:`. Each element's source
   key becomes `<source>:<element key>`.
-- `values`: fields of the type (see the field reference); unknown fields are
-  dropped, values are checked like user input. `None` = not known.
-- Merged like built-in sources: a new element is a **suggestion** the user
-  accepts; an element with the same identity (e.g. the same `fan_entity`) is
-  linked and its empty fields are filled; values the user entered are never
-  changed (other values become suggestions).
-- `confidence`: `certain` (default), `likely` or `guess` (guesses are not
-  suggested on their own).
-- Works before Room Properties is set up (the registration is kept and read
-  when it starts). `get_elements` is called from the event loop on every scan;
-  keep it fast and do not raise.
+- `values` use the API field keys (field reference below), not aliases.
+  `None` = not known.
+- Merged like the built-in sources: a new element is a **suggestion** the user
+  takes in the panel; an element with the same identity (e.g. the same
+  `fan_entity`) is linked and its empty fields are filled; values the user
+  entered are never changed.
+- `confidence`: `certain` (default), `likely` or `guess`.
+- Works before Room Properties is set up. `get_elements` is called from the
+  event loop on every scan; keep it fast and do not raise.
 - Sources registered later are on until the user switches them off under
   Options → Settings → Sources.
 
-### Recommended consumer pattern
+## Abfrage nach Namen / Query by name
 
-1. Keep your own data as a fallback. Do not delete it when Room Properties
-   appears.
-2. If `api.is_loaded(hass)`: read from the API and show "managed in Room
-   Properties" in your own editor.
-3. While Room Properties is configured but not loaded yet (startup), use the
-   last values you received (cache them in your own `Store`).
-4. If it is removed, offer the user (repair) to take the last values over.
-   Never overwrite silently.
+The names are the contract, not the Python classes. Ask for the values you
+need, under the names you use, and get them back under those names.
 
-HA HMIP Thermostate (`custom_components/ha_hmip_thermostate/room_properties.py`)
-implements exactly this and is a working reference.
+```python
+found = api.query(
+    hass,
+    "Fenster",                                   # type by key or alias: window, fenster, roof_window …
+    ["Himmelsrichtung", "Neigung", "Rollladen", "Kippsensor", "Rahmenfarbe"],
+    area_id="bath",                              # optional; element_id=… for one element
+)
+w = found[0]                                     # api.Result
+w["Himmelsrichtung"]   # 181.0              (resolved to azimuth)
+w["Rollladen"]         # ("cover.bath_shutter",)  (resolved to covers)
+w["Kippsensor"]        # ()                 known, nothing entered → in w.missing
+w["Rahmenfarbe"]       # api.UNKNOWN        nobody knows the name → in w.unknown
+w.resolved             # {"Himmelsrichtung": "azimuth", "Rollladen": "covers", "Kippsensor": "contacts_sash_tilted"}
+w.known("Rahmenfarbe") # False
+api.query(hass, "window")          # all values of every window, by API name
+api.get_value(hass, w.id, "Öffnungskontakt")    # one value, UNKNOWN if element or name unknown
+```
+
+**Resolution order:** API field name → names registered at runtime →
+built-in "also called" table → `UNKNOWN`. Names are compared after
+normalizing: case-insensitive, `ä ö ü ß` as `ae oe ue ss`, everything that is
+not a letter or digit as `_` ("Öffnungs-Kontakt" = `oeffnungs_kontakt`).
+
+**Your own names:** `api.register_aliases(hass, "window", {"Aufzumelder": "contacts_open"})`.
+Registered names win over the built-in table, never over field names. Call it
+in your `async_setup_entry`; nothing is stored.
+
+**Version safety:** a field that is renamed keeps its old name as an alias,
+so queries by name keep working. New fields and types never break a query.
+
+**`Result`:** `id`, `type`, `title`, `area_ids`, `values` (asked name →
+value), `unknown`, `missing`, `resolved`, `get(name, default)`, `known(name)`,
+`as_dict()` (`UNKNOWN` becomes `null`, see `unknown`).
 
 ## Field reference of the built-in types
 
-Generated from the type definitions. `entities` fields hold lists of entity
-ids, `elements` fields lists of element ids.
+The full list with labels, units, allowed values and aliases is
+[PROPERTIES.md](PROPERTIES.md), generated from the type definitions.
+`entities` fields hold lists of entity ids, `elements` fields lists of
+element ids.
 
 ### `window`
 
@@ -352,7 +409,8 @@ English installation; find it by attribute `area_id`).
 - State: number of elements serving the area (incl. group and house).
 - Attributes: `area_id` and one list per type: `windows`, `shading`,
   `climate`, `ventilation`, `room`, `connections`, `air_treatment`,
-  `custom_*`; each item is the `as_dict()` of the result above.
+  `custom_*`; each item holds all values of one element by API name (see
+  "Values by type").
 - The attributes are excluded from the recorder.
 
 ```jinja
@@ -364,24 +422,23 @@ English installation; find it by attribute `area_id`).
 
 | Command | Arguments | Result |
 |---|---|---|
-| `ha_room_properties/list` | `element_type` (optional), `area_id` (optional) | `{"api_version": 1, "elements": [ … ]}` |
-| `ha_room_properties/types` | – | `{"api_version": 1, "types": [ … ]}` |
-| `ha_room_properties/subscribe` | – | events `{"types": [...], "area_ids": [...]}` on every change |
+| `ha_room_properties/types` | – | `{"api_version": 2, "types": [ … ]}` |
+| `ha_room_properties/query` | `element_type`, `fields`, `area_id`, `element_id`, `include_shared` (all optional) | `{"api_version": 2, "element_type": "window", "elements": [Result.as_dict(), …]}` |
+| `ha_room_properties/aliases` | – | the "also called" table: `types`, `fields`, `registered` |
+| `ha_room_properties/subscribe` | – | events `{"types": [...], "area_ids": [...]}` on every change, `{"suggestions": true}` when sources were read again |
+
+The `ha_room_properties/panel/*` commands belong to the panel and the room
+card. They are internal and may change.
 
 ```json
-{"id": 7, "type": "ha_room_properties/list", "element_type": "window", "area_id": "bath"}
+{"id": 8, "type": "ha_room_properties/query", "element_type": "Rollladen", "fields": ["Fenster", "Antrieb", "Farbe"]}
 ```
 
 ```json
-{"id": 7, "type": "result", "success": true, "result": {"api_version": 1, "elements": [
-  {"id": "3f2a…", "type": "window", "area_id": "bath", "name": "Roof window", "title": "Bath · Roof window",
-   "kind": "roof_window", "azimuth": 181.0, "tilt": 26.0, "opening": "turn_tilt", "openable": true,
-   "glazing": "triple", "u_value": 0.6, "g_value": 0.5, "width_m": 0.78, "height_m": 1.18,
-   "sill_height_m": null, "frame_ratio": 0.3, "sun": true,
-   "contacts": ["binary_sensor.bath_roof_window"], "contacts_open": ["binary_sensor.bath_roof_window"],
-   "contacts_sash_open": [], "contacts_sash_tilted": [], "contacts_combined": [], "actuators": [],
-   "covers": ["cover.bath_roof_window_shutter"], "shading_ids": ["9c1e…"],
-   "notes": null, "complete": true, "changed": "2026-12-21T12:00:00+00:00"}]}}
+{"id": 8, "type": "result", "success": true, "result": {"api_version": 2, "element_type": "shading", "elements": [
+  {"id": "9c1e…", "type": "shading", "title": "Bath · Shutter", "area_ids": ["bath"],
+   "values": {"Fenster": ["3f2a…"], "Antrieb": "cover.bath_shutter", "Farbe": null},
+   "unknown": ["Farbe"], "missing": [], "resolved": {"Fenster": "window_ids", "Antrieb": "cover_entity"}}]}}
 ```
 
 ## Notes for AI agents
@@ -391,6 +448,9 @@ English installation; find it by attribute `area_id`).
 - Never assume a type is enabled: `get_types()` lists the enabled ones;
   disabled types return no elements.
 - Keys are stable English identifiers; do not translate or rename them.
+  When you ask by name, any alias from [PROPERTIES.md](PROPERTIES.md) works.
+- Unknown is soft: handle `api.UNKNOWN` / `"unknown"` lists instead of
+  expecting exceptions; degrade gracefully when a value is missing.
 - Angles: `azimuth` 0–359.9 clockwise from north; `tilt` 0 = horizontal,
   90 = vertical. Lengths in m, areas in m², power in kW, airflow in m³/h,
   efficiency in %.

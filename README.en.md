@@ -22,7 +22,7 @@ Home Assistant knows areas, but no windows, no kind of heating and no ventilatio
 - **One source.** Other integrations only read. Room Properties reads entries of other integrations only to take values over, and never writes into them.
 - **Nothing is overwritten silently.** What you entered or changed comes first. New or different values of a source come as suggestions.
 - **Every value knows its source** (`user`, `import:<domain>`, `entity:<entity_id>`) and when it last changed (UTC).
-- **Centrally defined properties.** Each kind of property is described once (fields, required values, defaults). Forms, questions, repairs and the interface are made from that. Own properties are defined in the options.
+- **Centrally defined properties.** Each kind of property is described once (fields, required values, defaults). Forms, questions, repairs and the interface are made from that. Own properties are defined in the options; check the [list of properties and values](docs/PROPERTIES.md) first whether it exists.
 
 ## Properties
 
@@ -55,12 +55,21 @@ Minimum version: Home Assistant 2026.10.
 
 ## Setup
 
-1. **Overview:** how many elements were found and where (HA HMIP Thermostate, entities), how many are incomplete and how many may be duplicates. Also the default glazing and the properties in use.
-2. **Duplicates:** all possible duplicates on one page, with what each source knows. Only elements of different sources in the same area with a similar direction (±10°), tilt and name are asked about. A pair is preselected when the area holds only these two.
-3. **Choose:** what to take and what to ignore. Mere guesses (e.g. every fan as ventilation) are not preselected.
-4. **Only what is missing:** per element only the missing required values. You may leave them empty; the element stays and is reported as a repair.
+Setup only asks for the default glazing and the properties in use, and shows how much was found. Everything else happens in two places:
 
-Afterwards every element is an entry of the integration ("Area · Name") and can be changed or deleted there. New ones are added with "Add window" etc.
+**Panel "Room properties"** in the sidebar (admins only):
+
+- Rooms by floor on the left; per room windows, shading, heating/cooling, ventilation etc. as cards. **Edit** shows "Add"; a click on a card opens the form.
+- **House and groups:** what applies to several rooms, floors or the whole house.
+- **Suggestions:** what the sources found. **Take everything clear** takes new elements and clear duplicates in one click. Unclear duplicates, guesses and other values are decided one by one: take, merge or ignore.
+- **Missing values** and **Ignored** (ignored things can be allowed again there).
+- On a phone you pick the room and view from a list at the top.
+
+**Room card for dashboards:** `type: custom:room-properties-card`, `area: bath` (optional `types: [window, climate]`, `title`). Everyone sees the properties of the room, admins get **Edit** with the same form as in the panel. The card is also offered in the card picker.
+
+Missing values are reported as a repair; "Learn more" opens the panel at the right place. Elements live in the integration's own storage (`.storage/ha_room_properties.<entry_id>`), no longer as entries under the integration. Updating from 0.1 moves them over by itself.
+
+Which properties and values exist and what they may hold: **[list of properties and values](docs/PROPERTIES.md)**.
 
 ## Sources
 
@@ -71,7 +80,7 @@ Afterwards every element is an entry of the integration ("Area · Name") and can
 | **customize attributes** | `azimuth`, `tilt`, `glazing`, `width`, `height` at contacts and blinds; names can be set in the options |
 | **Registered integrations** | What other integrations offer through `api.register_source()`, e.g. [Lüftungsknoten](https://github.com/themicro1/HA-Lueftungsknoten): one ventilation element per node with fan, operating mode and the entities for state, strength, room values, heat recovery and fault. New sources are on until you switch them off under **Options → Settings → Sources**. |
 
-When a source changes, **only empty fields** and values of **the same source** are taken over by themselves. Everything else shows up as the repair "N new suggestions" and under **Options → Read again**. Deleted elements and ignored suggestions go onto the ignore list and do not come back; **Options → Ignore list** allows them again.
+When a source changes, **only empty fields** and values of **the same source** are taken over by themselves. Everything else shows up in the panel under **Suggestions** (and as the repair "N new suggestions"). Deleted elements and ignored suggestions go onto the ignore list and do not come back; the panel's **Ignored** view allows them again.
 
 Floor plan integrations are not read yet. Other integrations register their elements themselves (`api.register_source()`, see [docs/API.md](docs/API.md#offering-elements-register_source)); how a built-in reader looks is described in `custom_components/ha_room_properties/sources/base.py`.
 
@@ -81,23 +90,26 @@ Every area with elements gets a sensor, e.g. `sensor.room_properties_bath`. Stat
 
 ## For developers
 
-**API for other developers and AI agents:** [docs/API.md](docs/API.md).
+**API for other developers and AI agents:** [docs/API.md](docs/API.md). All names and allowed values: [docs/PROPERTIES.md](docs/PROPERTIES.md).
+
+The easiest way is to ask **by name**, in your own words. Unknown names are no error; they come back as "unknown":
 
 ```python
 from custom_components.ha_room_properties import api
 
 if api.is_loaded(hass):
-    for window in api.get_windows(hass, area_id="bath"):
-        window.azimuth, window.tilt, window.u_value, window.covers, window.contacts_sash_tilted
-    heating = api.get_climate(hass, area_id="bath")    # with groups and the house
-    own = api.get_elements(hass, "custom_smoke_detector")
+    for window in api.query(hass, "window", ["direction", "tilt", "shutter"], area_id="bath"):
+        window["direction"], window["tilt"], window["shutter"]
+        window["tilt sensor"]          # () if none entered, api.UNKNOWN if nobody knows the name
+    api.get_value(hass, window.id, "opening contact")
+    api.register_aliases(hass, "window", {"reed": "contacts_open"})   # your own names
 ```
 
-- Every function also exists as `async_get_…`. Results are frozen dataclasses with defaults and derived values resolved.
-- Changes: dispatcher signal `api.SIGNAL_UPDATED` (`ha_room_properties_updated`) with `Update(types, area_ids)`.
-- `api.API_VERSION` is raised only when a field changes meaning or goes away.
-- WebSocket: `ha_room_properties/list` (optional `element_type`, `area_id`), `ha_room_properties/types`, `ha_room_properties/subscribe`.
-- Users put `after_dependencies: ["ha_room_properties"]` into their manifest and check `is_loaded()`.
+- Names are resolved through an **"also called" table** (direction → `azimuth`, opening contact → `contacts_open` …). Integrations can register their own names. A renamed field keeps its old name as an alias, so asking by name keeps working across versions.
+- Changes: dispatcher signal `api.SIGNAL_UPDATED` with `Update(types, area_ids)`.
+- `api.API_VERSION` (now 2) is raised only when a name changes meaning or goes away. The old typed functions (`get_windows()` etc.) and the WebSocket command `list` are gone since 0.2.0.
+- WebSocket: `ha_room_properties/query` (by name), `types`, `aliases`, `subscribe`.
+- Consumers put `after_dependencies: ["ha_room_properties"]` into their manifest, check `is_loaded()` and handle "unknown".
 
 ## License
 

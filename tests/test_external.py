@@ -68,11 +68,11 @@ async def test_registered_source_fills_existing_element(hass: HomeAssistant, are
     )
     await hub.async_scan()
     await hass.async_block_till_done()
-    stored = api.get_ventilation(hass, area_id=areas["Bad"])
+    stored = api.query(hass, "Lüftung", ["Raumfeuchte", "Zustand", "Volumenstrom"], area_id=areas["Bad"])
     assert len(stored) == 1
-    assert stored[0].humidity_entity == "sensor.unit_a_humidity"
-    assert stored[0].state_entity == "sensor.unit_a_state"
-    assert stored[0].airflow_m3h == 30  # entered by the user: only a suggestion
+    assert stored[0]["Raumfeuchte"] == "sensor.unit_a_humidity"
+    assert stored[0]["Zustand"] == "sensor.unit_a_state"
+    assert stored[0]["Volumenstrom"] == 30  # entered by the user: only a suggestion
     assert "nodes:aa:bb:cc:00:00:01" in hub.get("v1").sources
 
 

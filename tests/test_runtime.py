@@ -3,11 +3,10 @@
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
-from custom_components.ha_room_properties import api
 from custom_components.ha_room_properties.const import DOMAIN, SIGNAL_UPDATED
 from custom_components.ha_room_properties.diagnostics import async_get_config_entry_diagnostics
 
-from .conftest import add_entity, element_subentry, hmip_entry, setup_entry
+from .conftest import add_element, add_entity, element_subentry, hmip_entry, setup_entry, typed
 from .test_sources import _rooms
 
 WINDOW = {
@@ -39,46 +38,50 @@ async def test_background_fills_missing_and_reports_new(hass: HomeAssistant, are
     assert ir.async_get(hass).async_get_issue(DOMAIN, "suggestions") is not None
 
 
+async def test_subentries_move_to_storage(hass: HomeAssistant, areas) -> None:
+    window = {**WINDOW, "area_ids": [areas["Bad"]]}
+    entry = await setup_entry(hass, options={"glazing": "double", "ignored": [{"key": "entity:x", "changed": ""}]}, subentries=[element_subentry(window)])
+    assert entry.subentries == {}
+    assert "ignored" not in entry.options
+    assert entry.minor_version == 2
+    hub = entry.runtime_data
+    assert hub.get("w1").name == "Dachfenster"
+    assert hub.ignored[0]["key"] == "entity:x"
+
+
 async def test_delete_puts_sources_on_ignore_list(hass: HomeAssistant, areas) -> None:
     hmip_entry(hass, _rooms(areas))
+    entry = await setup_entry(hass)
     window = {**WINDOW, "area_ids": [areas["Bad"]], "sources": ["ha_hmip_thermostate:climate.bad:binary_sensor.bad_dachfenster|cover.bad_rollladen"]}
-    entry = await setup_entry(hass, subentries=[element_subentry(window)])
-    sub_id = next(iter(entry.subentries))
-    hass.config_entries.async_remove_subentry(entry, sub_id)
-    await hass.async_block_till_done()
-    assert [i["key"] for i in entry.options["ignored"]] == window["sources"]
+    add_element(entry, window)
+    entry.runtime_data.async_remove("w1")
+    assert [i["key"] for i in entry.runtime_data.ignored] == window["sources"]
     plan = entry.runtime_data.make_plan()
     assert all(window["sources"][0] not in d.sources for d in plan.drafts.values())
 
 
 async def test_incomplete_repair(hass: HomeAssistant, areas) -> None:
-    window = {**WINDOW, "id": "w2", "area_ids": [], "attributes": {"tilt": 90.0}}
-    entry = await setup_entry(hass, subentries=[element_subentry(window)])
-    issue = ir.async_get(hass).async_get_issue(DOMAIN, "incomplete_w2")
-    assert issue is not None
-    from custom_components.ha_room_properties.repairs import async_create_fix_flow
+    entry = await setup_entry(hass)
+    add_element(entry, {**WINDOW, "id": "w2", "area_ids": [], "attributes": {"tilt": 90.0}})
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, "incomplete")
+    assert issue is not None and issue.learn_more_url == "/room-properties?view=incomplete"
+    assert issue.translation_placeholders["count"] == "1"
+    from custom_components.ha_room_properties.model import user_values
 
-    flow = await async_create_fix_flow(hass, "incomplete_w2", {"element_id": "w2"})
-    flow.hass = hass
-    result = await flow.async_step_init()
-    assert [str(k) for k in result["data_schema"].schema] == ["name", "area", "azimuth"]
-    await flow.async_step_complete({"area": areas["Bad"], "azimuth": 180})
-    await hass.async_block_till_done()
-    assert ir.async_get(hass).async_get_issue(DOMAIN, "incomplete_w2") is None
-    assert entry.runtime_data.get("w2").source_of("azimuth") == "user"
+    hub = entry.runtime_data
+    hub.async_save(user_values(hub.get("w2"), {"area_ids": [areas["Bad"]], "azimuth": 180}))
+    assert ir.async_get(hass).async_get_issue(DOMAIN, "incomplete") is None
 
 
 async def test_thermostat_rule(hass: HomeAssistant, areas) -> None:
     add_entity(hass, "climate.bad", areas["Bad"], state="heat")
-    floor = {"id": "c1", "type": "climate", "scope": "room", "area_ids": [areas["Bad"]], "attributes": {"emitter": "underfloor", "function": "heat"}}
-    entry = await setup_entry(hass, subentries=[element_subentry(floor)])
+    entry = await setup_entry(hass)
+    add_element(entry, {"id": "c1", "type": "climate", "scope": "room", "area_ids": [areas["Bad"]], "attributes": {"emitter": "underfloor", "function": "heat"}})
     # One heating: the thermostat of the room
-    assert api.get_climate(hass, area_id=areas["Bad"])[0].climate_entity == "climate.bad"
-    radiator = {"id": "c2", "type": "climate", "scope": "room", "area_ids": [areas["Bad"]], "attributes": {"emitter": "radiator", "function": "heat"}}
-    hass.config_entries.async_add_subentry(entry, entry.runtime_data.new_subentry(__import__("custom_components.ha_room_properties.model", fromlist=["Element"]).Element.from_data(radiator)))
-    await hass.async_block_till_done()
+    assert typed(hass, "climate", areas["Bad"])[0].climate_entity == "climate.bad"
+    add_element(entry, {"id": "c2", "type": "climate", "scope": "room", "area_ids": [areas["Bad"]], "attributes": {"emitter": "radiator", "function": "heat"}})
     # Two: each needs its own.
-    assert [c.climate_entity for c in api.get_climate(hass, area_id=areas["Bad"])] == [None, None]
+    assert [c.climate_entity for c in typed(hass, "climate", areas["Bad"])] == [None, None]
     assert "climate_entity" in entry.runtime_data.missing(entry.runtime_data.get("c1"))
 
 
@@ -92,39 +95,24 @@ async def test_sensor_signal_websocket_diagnostics(hass: HomeAssistant, areas, h
     from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
     async_dispatcher_connect(hass, SIGNAL_UPDATED, updates.append)
-    sub = next(iter(entry.subentries.values()))
-    data = {**sub.data, "area_ids": [areas["Büro"]]}
-    hass.config_entries.async_update_subentry(entry, sub, data=data)
+    from custom_components.ha_room_properties.model import user_values
+
+    hub = entry.runtime_data
+    hub.async_save(user_values(hub.get("w1"), {"area_ids": [areas["Büro"]]}))
     await hass.async_block_till_done()
     assert updates and updates[0].area_ids == {areas["Bad"], areas["Büro"]}
-    assert next(iter(entry.subentries.values())).title == "Büro · Dachfenster"
+    assert hub.title(hub.get("w1")) == "Büro · Dachfenster"
     assert hass.states.get("sensor.raumeigenschaften_buro") is not None
     assert hass.states.get("sensor.raumeigenschaften_bad").state == "0"
     client = await hass_ws_client(hass)
-    await client.send_json({"id": 1, "type": f"{DOMAIN}/list", "area_id": areas["Büro"]})
+    await client.send_json({"id": 1, "type": f"{DOMAIN}/query", "area_id": areas["Büro"], "fields": ["Name"]})
     response = await client.receive_json()
-    assert response["result"]["elements"][0]["name"] == "Dachfenster"
+    assert response["result"]["elements"][0]["values"]["Name"] == "Dachfenster"
+    # The old list command is gone
+    await client.send_json({"id": 3, "type": f"{DOMAIN}/list"})
+    assert (await client.receive_json())["success"] is False
     await client.send_json({"id": 2, "type": f"{DOMAIN}/types"})
     response = await client.receive_json()
     assert "window" in [t["key"] for t in response["result"]["types"]]
     diagnostics = await async_get_config_entry_diagnostics(hass, entry)
     assert diagnostics["elements"][0]["data"]["id"] == "w1"
-
-
-async def test_rescan_options(hass: HomeAssistant, areas) -> None:
-    hmip_entry(hass, _rooms(areas))
-    entry = await setup_entry(hass)
-    result = await hass.config_entries.options.async_init(entry.entry_id)
-    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "rescan"})
-    assert result["step_id"] == "review_choose"
-    options = [o["value"] for o in result["data_schema"].schema["accept"].config["options"]]
-    first, second, *rest = options
-    result = await hass.config_entries.options.async_configure(result["flow_id"], {"accept": [first], "ignore": [second]})
-    assert result["type"] == "create_entry"
-    await hass.async_block_till_done()
-    assert len(entry.subentries) == 1
-    assert len(entry.options["ignored"]) == 1
-    result = await hass.config_entries.options.async_init(entry.entry_id)
-    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "rescan"})
-    left = [o["value"] for o in result["data_schema"].schema["accept"].config["options"]]
-    assert len(left) == len(rest)

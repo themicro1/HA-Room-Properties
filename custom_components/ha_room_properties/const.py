@@ -9,13 +9,21 @@ NAME: Final = "Room Properties"
 VERSION: Final = "0.2.0"
 # Version of the public API (api.py). Raised when a field changes meaning or
 # goes away; new fields keep it.
-API_VERSION: Final = 1
+API_VERSION: Final = 2
 # Version of the stored data of the config entry
 ENTRY_VERSION: Final = 1
-ENTRY_MINOR_VERSION: Final = 1
+# 2: elements in their own storage, no more subentries
+ENTRY_MINOR_VERSION: Final = 2
 
 # Sent on every change with an Update (types and area ids concerned)
 SIGNAL_UPDATED: Final = f"{DOMAIN}_updated"
+# Sent when the suggestions of the sources were read again
+SIGNAL_SUGGESTIONS: Final = f"{DOMAIN}_suggestions"
+# Version of the stored elements (.storage)
+STORAGE_VERSION: Final = 1
+# Path of the panel in the side bar
+PROPERTIES_URL: Final = "https://github.com/themicro1/HA-Room-Properties/blob/main/docs/PROPERTIES.md"
+PANEL_URL: Final = "room-properties"
 
 # Scopes of an element
 SCOPE_ROOM: Final = "room"
@@ -26,8 +34,6 @@ SCOPES: Final = (SCOPE_ROOM, SCOPE_GROUP, SCOPE_CENTRAL)
 CARDINALITY_SINGLE: Final = "single"
 CARDINALITY_MULTIPLE: Final = "multiple"
 
-# Subentry type shared by all types the user defines
-SUBENTRY_CUSTOM: Final = "custom"
 CUSTOM_PREFIX: Final = "custom_"
 
 # Sources of a value
