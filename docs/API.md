@@ -313,7 +313,8 @@ def windows(hass):
 
 History: current 2 / compatible 2: query by name. Current 3: `register_source()`,
 `source_changed()`, `SourceElement` and the entity fields of `ventilation`
-(`state_entity` … `room_logic_entity`); nothing breaking, compatible stays 2.
+(`state_entity` … `room_logic_entity`), `async_subscribe()` and `types` for the WebSocket
+`subscribe`; nothing breaking, compatible stays 2.
 
 The rules are checked by a test: `tests/api_contract.json` records the public
 functions and WebSocket commands. A change without raising the right version
@@ -493,10 +494,10 @@ English installation; find it by attribute `area_id`).
 
 | Command | Arguments | Result |
 |---|---|---|
-| `ha_room_properties/types` | – | `{"api_version": 2, "types": [ … ]}` |
-| `ha_room_properties/query` | `element_type`, `fields`, `area_id`, `element_id`, `include_shared` (all optional) | `{"api_version": 2, "api_compatible": 2, "element_type": "window", "elements": [Result.as_dict(), …]}` |
+| `ha_room_properties/types` | – | `{"api_version": 3, "api_compatible": 2, "types": [ … ]}` |
+| `ha_room_properties/query` | `element_type`, `fields`, `area_id`, `element_id`, `include_shared` (all optional) | `{"api_version": 3, "api_compatible": 2, "element_type": "window", "elements": [Result.as_dict(), …]}` |
 | `ha_room_properties/aliases` | – | the "also called" table: `types`, `fields`, `registered` |
-| `ha_room_properties/version` | – | `{"current": 2, "compatible": 2}` |
+| `ha_room_properties/version` | – | `{"current": 3, "compatible": 2}` |
 | `ha_room_properties/subscribe` | `types` (optional, names or aliases; since API 3) | events `{"types": [...], "area_ids": [...]}` on every change, `{"suggestions": true}` when sources were read again |
 
 The `ha_room_properties/panel/*` commands belong to the panel and the room
@@ -507,7 +508,7 @@ card. They are internal and may change.
 ```
 
 ```json
-{"id": 8, "type": "result", "success": true, "result": {"api_version": 2, "api_compatible": 2, "element_type": "shading", "elements": [
+{"id": 8, "type": "result", "success": true, "result": {"api_version": 3, "api_compatible": 2, "element_type": "shading", "elements": [
   {"id": "9c1e…", "type": "shading", "title": "Bath · Shutter", "area_ids": ["bath"],
    "values": {"Fenster": ["3f2a…"], "Antrieb": "cover.bath_shutter", "Farbe": null},
    "unknown": ["Farbe"], "missing": [], "resolved": {"Fenster": "window_ids", "Antrieb": "cover_entity"}}]}}
