@@ -7,7 +7,7 @@ other end is written back to where the link is stored.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
@@ -77,10 +77,13 @@ def current(hub: RoomProperties, element: Element) -> dict[str, list[str]]:
     }
 
 
-def choices(hub: RoomProperties, back: Back, element: Element | None) -> list[dict[str, str]]:
+def choices(
+    hub: RoomProperties, back: Back, element: Element | None, title: Callable[[Element], str] | None = None
+) -> list[dict[str, str]]:
     """Return the elements that may be linked from the other side."""
     excluded = {element.id} | _ancestors(hub, element) if element else set()
-    return [{"value": o.id, "label": hub.title(o)} for o in hub.query(back.source_type) if o.id not in excluded]
+    title = title or hub.title
+    return [{"value": o.id, "label": title(o)} for o in hub.query(back.source_type) if o.id not in excluded]
 
 
 def label(hub: RoomProperties, back: Back, lang: str, type_label: str, field_label: str) -> str:

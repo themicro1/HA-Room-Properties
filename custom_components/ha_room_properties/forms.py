@@ -26,6 +26,7 @@ from .property_types import ENTITIES, SCOPE_REQUIRED, FieldSpec, PropertyType, c
 
 if TYPE_CHECKING:
     from .hub import RoomProperties
+    from .model import Element
 
 PREFIX = "component.ha_room_properties.selector."
 ENVELOPE_KEYS = (ATTR_NAME, ATTR_AREA_IDS, ATTR_FLOOR_IDS, ATTR_PARENT_ID, ATTR_NOTES)
@@ -82,6 +83,22 @@ def _descendants(hub: RoomProperties, element_id: str) -> set[str]:
     return found
 
 
+def element_label(hub: RoomProperties, labels: Labels, element: Element) -> str:
+    """Return the title of an element for a choice, with its kind.
+
+    Names repeat across types (a blind named like its window), so a choice
+    of elements shows the kind too: "Bad · Fenster – Rollladen".
+    """
+    title = hub.title(element)
+    ptype = hub.all_types.get(element.type)
+    spec = ptype.field("kind") if ptype else None
+    if spec is not None and spec.kind == "select":
+        kind = element.attributes.get("kind") or spec.default_value(hub.entry.options, ptype.key)
+        if kind:
+            return f"{title} – {labels.option(ptype, spec, kind)}"
+    return title
+
+
 def field_selector(hub: RoomProperties, ptype: PropertyType, spec: FieldSpec, labels: Labels) -> dict[str, Any]:
     """Return the selector of a field, as ha-form takes it."""
     match spec.kind:
@@ -111,7 +128,7 @@ def field_selector(hub: RoomProperties, ptype: PropertyType, spec: FieldSpec, la
                 config["device_class"] = list(spec.device_classes)
             return {"entity": config}
         case "elements":
-            options = [{"value": e.id, "label": hub.title(e)} for e in hub.query(spec.element_type)]
+            options = [{"value": e.id, "label": element_label(hub, labels, e)} for e in hub.query(spec.element_type)]
             return {"select": {"options": options, "multiple": True, "mode": "dropdown"}}
         case _:
             return {"text": {}}

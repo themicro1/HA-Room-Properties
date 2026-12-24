@@ -63,3 +63,13 @@ async def test_own_type_links_both_ways(hass: HomeAssistant, areas, ws) -> None:
     own = await _save(ws, "custom_melder", {"area_ids": [areas["Bad"]]})
     await _save(ws, "window", {}, {"link:custom_melder:fenster": [own["id"]]}, element_id=window["id"])
     assert hub.get(own["id"]).attributes["fenster"] == [window["id"]]
+
+
+async def test_choices_show_the_kind(hass: HomeAssistant, areas, ws) -> None:
+    await setup_entry(hass)
+    # A blind named like its window: the choice shows the kind
+    await _save(ws, "window", {"area_ids": [areas["Bad"]], "name": "Fenster", "azimuth": 90, "tilt": 90})
+    await _save(ws, "shading", {"area_ids": [areas["Bad"]], "name": "Fenster", "kind": "roller_shutter"})
+    state, _ = await ws("panel/state")
+    link = next(t for t in state["types"] if t["key"] == "window")["links"][0]
+    assert link["options"][0]["label"].endswith("– Roller shutter") or link["options"][0]["label"].endswith("– Rollladen")

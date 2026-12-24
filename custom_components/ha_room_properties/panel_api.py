@@ -23,7 +23,7 @@ from .const import (
     SCOPE_GROUP,
 )
 from . import links
-from .forms import Labels, parents, parse, type_view
+from .forms import Labels, element_label, parents, parse, type_view
 from .hub import RoomProperties
 from .labels import TYPE_LABELS, language
 from .model import Element, new_element, user_values
@@ -91,7 +91,7 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
                 {
                     "name": back.name,
                     "label": links.label(hub, back, language(lang), type_label[back.source_type], field_label),
-                    "options": links.choices(hub, back, None),
+                    "options": links.choices(hub, back, None, lambda e: element_label(hub, labels, e)),
                 }
             )
     connection.send_result(
