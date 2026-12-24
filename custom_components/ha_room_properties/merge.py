@@ -23,7 +23,7 @@ from typing import Any
 from . import window_names
 from .const import ATTR_AREA_IDS, ATTR_NAME, SOURCE_USER
 from .model import ENVELOPE, Element, new_element, same_value, with_sources, with_values
-from .property_types import ELEMENTS, PropertyType, clean_value
+from .property_types import ELEMENTS, ENTITIES, PropertyType, clean_value
 from .sources.base import CERTAIN, CONFIDENCES, Candidate, FieldValue
 
 # Kinds of proposals
@@ -230,7 +230,7 @@ def plan(
                 result.proposals.append(
                     Proposal(LINK, target_id, candidate.source_key, label=candidate.label)
                 )
-            _compare(result, element, candidate, ignored)
+            _compare(result, element, candidate, ignored, ptype)
         else:
             draft_id = (draft_ids or {}).get(candidate.source_key)
             draft = new_element(candidate.type, ptype.version, draft_id)
@@ -301,6 +301,7 @@ def _compare(
     element: Element,
     candidate: Candidate,
     ignored: list[Mapping[str, Any]],
+    ptype: PropertyType | None = None,
 ) -> None:
     """Propose the values of a candidate for a stored element."""
     for key, found in candidate.values.items():
@@ -308,6 +309,10 @@ def _compare(
         if current in (None, [], ()):
             kind = FILL
         elif same_value(current, found.value):
+            continue
+        elif _contained(ptype, key, current, found.value):
+            # The source knows part of a list the element has (e.g. one of the
+            # windows behind a blind): nothing new, nothing to ask
             continue
         elif element.source_of(key) == SOURCE_USER:
             kind = CONFLICT
@@ -328,6 +333,16 @@ def _compare(
                 label=candidate.label,
             )
         )
+
+
+def _contained(ptype: PropertyType | None, key: str, current: Any, value: Any) -> bool:
+    """Return if a list value of a source is part of the element's list."""
+    spec = ptype.field(key) if ptype else None
+    if spec is None or spec.kind not in (ELEMENTS, ENTITIES):
+        return False
+    if not isinstance(current, (list, tuple)) or not isinstance(value, (list, tuple)):
+        return False
+    return set(value) <= set(current)
 
 
 def apply(element: Element, proposals: Iterable[Proposal], now: str) -> Element:

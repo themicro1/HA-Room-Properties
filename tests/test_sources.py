@@ -239,3 +239,14 @@ async def test_fan_on_blind_actuator_is_no_shading(hass, areas) -> None:
     assert role_of(hass, "cover.kueche_rolladen") == "cover"
     assert shading_kind(hass, "cover.kueche_rolladen") == "roller_shutter"
     assert shading_kind(hass, "cover.kueche_lamellen") == "venetian_blind"
+
+
+def test_part_of_own_list_is_not_asked() -> None:
+    # The user added a second contact; the source still knows only the first one
+    element = user_values(_stored(contacts_open=["binary_sensor.a"]), {"contacts_open": ["binary_sensor.a", "binary_sensor.b"]}, NOW)
+    element = replace(element, sources=("src",))
+    result = merge.plan(_types(), [element], [_candidate(contacts_open=["binary_sensor.a"])], [], NOW)
+    assert not [p for p in result.proposals if p.field == "contacts_open"]
+    # Something the user does not have is still asked
+    result = merge.plan(_types(), [element], [_candidate(contacts_open=["binary_sensor.c"])], [], NOW)
+    assert [(p.kind, p.field) for p in result.proposals if p.field == "contacts_open"] == [("conflict", "contacts_open")]
