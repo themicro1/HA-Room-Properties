@@ -277,7 +277,7 @@ must never stop working because of a version difference.
 from datetime import timedelta
 from homeassistant.helpers.event import async_track_time_interval
 
-BUILT_FOR_CURRENT = 4      # the versions you tested against
+BUILT_FOR_CURRENT = 5      # the versions you tested against
 BUILT_FOR_COMPATIBLE = 3
 
 def _check(hass) -> str:
@@ -316,7 +316,8 @@ History: current 2 / compatible 2: query by name. Current 3: `register_source()`
 (`state_entity` … `room_logic_entity`), `async_subscribe()` and `types` for the WebSocket
 `subscribe`; nothing breaking, compatible stays 2. Current 4 / compatible 3: the state of the sensor per area is
 now a text, the number moved to the attribute `count` (breaking for templates
-that used the state as a number); the sensor sits on a device per area.
+that used the state as a number); the sensor sits on a device per area. Current 5: new values of `climate.generator`
+(`heat_pump_air_air`, `chp`, `hybrid`); `heat_pump_air` means air-to-water.
 
 The rules are checked by a test: `tests/api_contract.json` records the public
 functions and WebSocket commands. A change without raising the right version
@@ -503,10 +504,10 @@ this area, ready to edit (admins only).
 
 | Command | Arguments | Result |
 |---|---|---|
-| `ha_room_properties/types` | – | `{"api_version": 4, "api_compatible": 3, "types": [ … ]}` |
-| `ha_room_properties/query` | `element_type`, `fields`, `area_id`, `element_id`, `include_shared` (all optional) | `{"api_version": 4, "api_compatible": 3, "element_type": "window", "elements": [Result.as_dict(), …]}` |
+| `ha_room_properties/types` | – | `{"api_version": 5, "api_compatible": 3, "types": [ … ]}` |
+| `ha_room_properties/query` | `element_type`, `fields`, `area_id`, `element_id`, `include_shared` (all optional) | `{"api_version": 5, "api_compatible": 3, "element_type": "window", "elements": [Result.as_dict(), …]}` |
 | `ha_room_properties/aliases` | – | the "also called" table: `types`, `fields`, `registered` |
-| `ha_room_properties/version` | – | `{"current": 4, "compatible": 3}` |
+| `ha_room_properties/version` | – | `{"current": 5, "compatible": 3}` |
 | `ha_room_properties/subscribe` | `types` (optional, names or aliases; since API 3) | events `{"types": [...], "area_ids": [...]}` on every change, `{"suggestions": true}` when sources were read again |
 
 The `ha_room_properties/panel/*` commands belong to the panel and the room
@@ -517,7 +518,7 @@ card. They are internal and may change.
 ```
 
 ```json
-{"id": 8, "type": "result", "success": true, "result": {"api_version": 4, "api_compatible": 3, "element_type": "shading", "elements": [
+{"id": 8, "type": "result", "success": true, "result": {"api_version": 5, "api_compatible": 3, "element_type": "shading", "elements": [
   {"id": "9c1e…", "type": "shading", "title": "Bath · Shutter", "area_ids": ["bath"],
    "values": {"Fenster": ["3f2a…"], "Antrieb": "cover.bath_shutter", "Farbe": null},
    "unknown": ["Farbe"], "missing": [], "resolved": {"Fenster": "window_ids", "Antrieb": "cover_entity"}}]}}

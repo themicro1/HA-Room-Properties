@@ -368,6 +368,7 @@ CLIMATE = PropertyType(
             SELECT,
             options=(
                 "heat_pump_air",
+                "heat_pump_air_air",
                 "heat_pump_ground",
                 "heat_pump_water",
                 "gas",
@@ -377,6 +378,8 @@ CLIMATE = PropertyType(
                 "district",
                 "electric",
                 "solar_thermal",
+                "chp",
+                "hybrid",
                 "other",
             ),
         ),

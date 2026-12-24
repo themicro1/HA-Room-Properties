@@ -1,5 +1,5 @@
 {
- "current": 4,
+ "current": 5,
  "compatible": 3,
  "python": {
   "Result": "class(id: str, type: str, title: str, area_ids: tuple[str, ...], values: Mapping[str, Any], unknown: tuple[str, ...], missing: tuple[str, ...], resolved: Mapping[str, str])",
