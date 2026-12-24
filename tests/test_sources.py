@@ -250,3 +250,11 @@ def test_part_of_own_list_is_not_asked() -> None:
     # Something the user does not have is still asked
     result = merge.plan(_types(), [element], [_candidate(contacts_open=["binary_sensor.c"])], [], NOW)
     assert [(p.kind, p.field) for p in result.proposals if p.field == "contacts_open"] == [("conflict", "contacts_open")]
+
+
+def test_own_name_is_kept_without_asking() -> None:
+    element = user_values(_stored(name="Fenster"), {"name": "Fenster links"}, NOW)
+    element = replace(element, sources=("src",))
+    result = merge.plan(_types(), [element], [_candidate(name="Fenster")], [], NOW)
+    assert not [p for p in result.proposals if p.field == "name"]
+    assert element.name == "Fenster links"

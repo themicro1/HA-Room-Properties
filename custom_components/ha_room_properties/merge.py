@@ -310,6 +310,9 @@ def _compare(
             kind = FILL
         elif same_value(current, found.value):
             continue
+        elif key == ATTR_NAME and element.source_of(key) == SOURCE_USER:
+            # A name the user gave always wins; sources do not ask to undo it
+            continue
         elif _contained(ptype, key, current, found.value):
             # The source knows part of a list the element has (e.g. one of the
             # windows behind a blind): nothing new, nothing to ask
