@@ -1018,19 +1018,19 @@ class RoomPropertiesPanel extends HTMLElement {
   renderShell() {
     const s = t(this._hass);
     this.shadowRoot.innerHTML = `<style>${BASE_CSS}
-      :host { background: var(--primary-background-color); min-height: 100vh; }
-      header { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 12px; background: var(--app-header-background-color, var(--primary-color)); color: var(--app-header-text-color, #fff); flex-wrap: wrap; }
+      :host { background: var(--primary-background-color); display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+      header { flex: none; display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 12px; background: var(--app-header-background-color, var(--primary-color)); color: var(--app-header-text-color, #fff); flex-wrap: wrap; }
       header h1 { flex: 1; margin: 0 4px; font-size: 20px; font-weight: 400; }
       header .btn { border-color: currentColor; color: inherit; }
-      .layout { display: flex; flex-wrap: wrap; align-items: flex-start; }
-      nav { flex: 1 1 240px; max-width: 300px; background: var(--card-background-color); border-right: 1px solid var(--divider-color); padding: 8px 0 16px; min-height: calc(100vh - 56px); box-sizing: border-box; }
+      .layout { flex: 1; min-height: 0; display: flex; align-items: stretch; }
+      nav { flex: 1 1 240px; max-width: 300px; background: var(--card-background-color); border-right: 1px solid var(--divider-color); padding: 8px 0 16px; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; }
       nav .floor { padding: 12px 16px 4px; font-size: 12px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--secondary-text-color); }
       nav button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 16px; background: none; border: 0; border-left: 4px solid transparent; color: inherit; text-align: left; font-size: 15px; }
       nav button[aria-current="true"] { background: var(--secondary-background-color); border-left-color: var(--primary-color); }
       nav button span:first-child { flex: 1; }
       nav .list { display: block; padding: 16px; font-size: 13px; color: var(--secondary-text-color); }
-      main { flex: 999 1 520px; min-width: 0; padding: 20px; box-sizing: border-box; }
-      .picker { display: none; padding: 12px 16px 0; }
+      main { flex: 999 1 520px; min-width: 0; padding: 20px; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; }
+      .picker { display: none; flex: none; padding: 12px 16px 0; }
       .picker select { width: 100%; min-height: 44px; font-size: 16px; }
       @media (max-width: 720px) {
         nav { display: none; }
@@ -1073,6 +1073,9 @@ class RoomPropertiesPanel extends HTMLElement {
     window.history.replaceState(null, "", url);
     this.renderNav();
     this.renderMain();
+    // Nav and content scroll on their own: a new view starts at its top
+    const main = this.shadowRoot.querySelector("main");
+    if (main) main.scrollTop = 0;
   }
 
   rooms() {
